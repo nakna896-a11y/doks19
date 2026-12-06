@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Автосимулятор: місто і ПДД України</title>
+<link rel="stylesheet" href="style.css?v=24">
+</head>
+<body>
+<div id="cab">
+  <div id="windshield">
+    <canvas id="scene"></canvas>
+    <div id="hud"><div id="limitSign">50</div><div id="score">Бали: 100</div><div id="wx"></div></div>
+    <div id="toast"></div>
+    <div id="mirror"><canvas id="mC" width="240" height="60"></canvas></div>
+    <canvas id="mL" class="side" width="90" height="70"></canvas>
+    <canvas id="mR" class="side" width="90" height="70"></canvas>
+    <div id="flash"></div>
+    <canvas id="top" width="190" height="230" hidden></canvas>
+    <div id="exam" hidden><div id="exText"></div><button id="exAgain">🔁 Заново</button> <button id="exExit">✖ Вийти</button></div>
+  </div>
+  <div id="dash">
+    <canvas id="gauges" width="420" height="250"></canvas>
+    <div id="wheelBox"><div id="wheel"><i></i></div></div>
+    <div id="panel">
+      <div class="row">
+        <button data-a="walk">🚶 Вийти / сісти (J)</button>
+        <button data-a="engine">🔑 Двигун (I)</button>
+        <button data-a="sL">⬅ (Q)</button>
+        <button data-a="haz">⚠ (H)</button>
+        <button data-a="sR">➡ (E)</button>
+        <button data-a="lights">💡 (L)</button>
+        <button data-a="high">🔆 Дальнє (K)</button>
+        <button data-a="wipers">🌧 (V)</button>
+        <button data-a="horn">📯 (C)</button>
+        <button data-a="belt">🔒 (B)</button>
+        <button data-a="hb">✋ Ручник (Пробіл)</button>
+        <button id="sitBtn">🗺 Ситуації (T)</button>
+        <button id="mapBtn">🌍 Карта (P)</button>
+        <button id="navBtn">🧭 Навігатор (N)</button>
+        <button id="muteBtn">🔊 Звук (M)</button>
+      </div>
+      <div class="row" id="txRow">
+        <button class="hold mt" data-a="tx:clutch">🦶 Зчеплення (Shift)</button>
+        <button class="at" data-a="tx:P">P</button>
+        <button data-a="tx:R">R</button>
+        <button data-a="tx:N">N</button>
+        <button class="at" data-a="tx:D">D</button>
+        <button class="at" data-a="tx:M">M</button>
+        <button data-a="tx:down">➖ (Z)</button>
+        <button data-a="tx:up">➕ (X)</button>
+        <button data-a="txDmg">⚙ Пошкодження КПП</button>
+        <button class="at" data-a="atAssist">🤖 Авто D/R</button>
+      </div>
+      <div class="hint" id="hint"></div>
+    </div>
+  </div>
+</div>
+
+<div id="menu" class="overlay">
+  <div class="card">
+    <h1>🚗 Автосимулятор: місто + ПДД України</h1>
+    <p style="color:#7dff9a;font-size:13px">Версія 21 (траса за містом: 2 і 4 смуги, села, фури, лосі; неумілі водії: криво паркуються й їдуть задом) — T → ситуації</p>
+    <p style="font-size:13px">🛣 Нове: з міста можна виїхати на трасу (їдь на північ або південь до арки «Виїзд на трасу») і повернутися назад. На карті (P) видно місто й трасу.</p>
+    <p>Їдь містом, дотримуйся світлофорів, знаків і розмітки. За порушення знімаються бали, а після перехресть задаються питання з ПДД.</p>
+    <p><b>Режим гри:</b></p>
+    <div id="gamePick"><button data-g="exam" class="sel">🎯 Іспит<br><small>бали, штрафи, питання з ПДД</small></button><button data-g="free">🆓 Вільна їзда<br><small>без балів і питань, можна порушувати</small></button></div>
+    <p><b>Обери авто:</b></p>
+    <div id="carPick"><button data-c="0">🚗 Мала<br><small>швидка, маневрена, 35 л</small></button><button data-c="1" class="sel">🚙 Седан<br><small>універсал, 50 л</small></button><button data-c="2">🚐 Джип<br><small>важкий, високий, 70 л</small></button><button data-c="3">🏎 Спорткар<br><small>дуже швидкий, 55 л</small></button><button data-c="4">🚘 Кросовер<br><small>впевнений, 60 л</small></button><button data-c="5">🛻 Пікап<br><small>великий, 80 л</small></button><button data-c="6">🚗 Класика<br><small>стара, повільна, 39 л</small></button></div>
+    <p><b>Колір авто:</b></p>
+    <div id="colPick"></div>
+    <p><b>Пора року:</b></p>
+    <div id="seasonPick"><button data-s="0" class="sel">☀️ Літо</button><button data-s="1">🍂 Осінь</button><button data-s="2">❄️ Зима</button></div>
+    <p><b>Коробка передач:</b></p>
+    <button class="big" id="startM">⚙️ Механіка</button>
+    <button class="big" id="startA">🅰️ Автомат</button>
+    <div class="help">
+      <b>Керування (клавіатура):</b><br>
+      ↑ / W — вперед (газ) · ↓ / S — гальмо і назад · ← → / A D — кермо<br>
+      Пробіл — ручник · I — двигун · Q / E — поворотники · H — аварійка<br>
+      <b>T — меню ситуацій</b> · <b>P — карта міста</b> · <b>N — навігатор</b> · M — звук · F — вид (салон/капот/ззовні) · L — фари · K — дальнє світло · V — двірники · C — сигнал · B — ремінь<br>
+      <b>Механіка (6 передач):</b> Shift — зчеплення (відпускай плавно), 1–6 — передачі, 0 — нейтраль, R — задня, Z / X — передача вниз / вгору. Без зчеплення — скрегіт; зі зчепленням на малих обертах двигун глухне; різкі кидки зчеплення, перекрут і буксування ушкоджують коробку (кнопка «Пошкодження КПП» вмикає/вимикає це).<br>
+      <b>Автомат:</b> двигун уже заведений, просто ↑ і ↓ (↓ на зупинці вмикає задню — це «Авто D/R»). Селектор: 1 — P, 2 — R, 3 — N, 4 — D, 5 — M (ручний режим: Z = −, X = +) або Z / X по колу. Двигун запускається лише в P або N.<br>
+      <i><b>Нове у версії 20:</b> ↻ велике кільце на 2 смуги з клумбами й фонтаном: можна намотувати кола, на ньому щільний рух і трапляються неумехи (бояться виїхати, лізуть без черги, ріжуть із внутрішньої смуги, плутають поворотники). Правила: дай дорогу тим, хто на колі; їдь проти годинникової стрілки; перестроювання та виїзд — з поворотником. Виправлено помилковий штраф «Не дав дорогу на колі». У меню T: «Велике кільце».</i><br><i><b>Нове у версії 14:</b> 🌉 через усе місто тече широка річка з кам’яними набережними, вода лежить на 7,5 м нижче дороги. На кожному проспекті — великий арковий міст на 4 смуги з опорами в річці, підвісками, табло та нічною підсвіткою; на ньому завжди щільний рух. Центр міста з хмарочосами стоїть на обох берегах. У меню T: «Великий міст-арка» і «Міст-арка вночі». Правила мосту: до 50 км/год, перед мостом знаки «50» і «Зупинку заборонено», стрілки по смугах і синє табло напрямку над проїздом; перестроюватись і випереджати попутні можна, на зустрічну — ні; вимушена зупинка (затор, ДТП, аварійка) без штрафу. На мосту скляні огорожі та чавунні ліхтарі, на набережних — клумби, дерева в кадках, лавки, оглядові майданчики над водою з кованими огорожами та площа з фонтаном.<br><i><b>Нове у версії 13:</b> 🚛 після ДТП приїздить евакуатор із краном: піднімає розбите авто на платформу, і пробка розсмоктується. У розбитих авто видно вм’ятини, розбиті фари, дим із-під капота, увімкнену аварійку, відкритий капот і водія поруч. Інколи на дорозі стоїть просто зламане авто з аварійкою. У меню T: «Евакуатор після ДТП» і «Зламане авто з аварійкою».<br><i><b>Нове у версії 10:</b> 🛣 проспекти на 4 смуги (кожна 4-та вулиця): подвійна суцільна, смуги, стрілки на асфальті, знаки «Напрямок руху по смугах», ліміт 60. На перехрестях із проспектом — світлофори або «Головна дорога» / «Стоп» / «Дати дорогу». Машини перестроюються, лихачі «шашкують» і сигналять, бувають затори й година пік. Штрафи: перетин подвійної суцільної, перестроювання без поворотника, поворот не з крайньої смуги. У меню T: «Проспект» і «Година пік і затор».<br><b>Нове у версіях 6–9:</b> світанок і захід сонця, тіні, зоряне небо, калюжі з бризками, ґрунтовки, іскри (клавіша G вмикає й вимикає тіні), чотири різні ТРЦ з ресторанами, бутиками та складними парковками, 6- і 9-поверхові будинки з дворами, графіка на WebGL, новий тунель, тверді стіни, ТЦ з великими парковками, крамниці з вивісками, ялинки, ліхтарі, озера й парки, несподіванки на дорозі.<br>Натисни T, щоб одразу потрапити в будь-яку ситуацію.<br>Також: кругові перехрестя, трамваї, дорожні роботи, велосипедисти, автобус із дітьми, ДТП на дорозі, поліція з жезлом, парковка між авто, тунелі й мости, пошкодження авто (ремонт на СТО), пори року, нові райони. Є також: пішоходи, світлофори, регулювальники, «перешкода справа», шкільні зони (20), залізничні переїзди, швидка допомога, камери швидкості, дощ, туман, АЗС (стань на майданчик, заглуши двигун — заправка).<br>Обгін: увімкни лівий поворотник (Q), об'їдь повільну машину ліворуч і повернись у свою смугу. Паркування: зупинись на майданчику зі знаком P і підніми ручник.</i>
+    </div>
+  </div>
+</div>
+<div id="sit" class="overlay" hidden><div class="card"><h3>🗺 Обери ситуацію</h3><div id="sitList"></div><button id="sitTow">🚛 Евакуатор на СТО (−10 балів)</button> <button id="sitClose">Повернутися</button></div></div>
+<div id="quiz" class="overlay" hidden><div class="card"><h3>📚 Питання з ПДД</h3><p id="qq"></p><div id="qo"></div><p id="qe"></p><button class="big" id="qc" hidden>Продовжити</button></div></div>
+<div id="end" class="overlay" hidden><div class="card"><h1>❌ Іспит не складено</h1><p>Бали закінчилися. Повтори правила й спробуй ще!</p><button class="big" onclick="location.reload()">Спробувати знову</button></div></div>
+<script>window.onerror=function(m,s,l){var d=document.createElement("div");d.style.cssText="position:fixed;top:0;left:0;right:0;background:#c00;color:#fff;padding:8px;z-index:999;font:13px monospace";d.textContent="Помилка: "+m+" (рядок "+l+")";document.body.appendChild(d)}</script>
+<script src="script.js?v=24"></script>
+<script src="transmission.js?v=24"></script>
+<script src="highway.js?v=24"></script>
+<script src="map.js?v=24"></script>
+</body>
+</html>
