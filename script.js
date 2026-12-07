@@ -1140,33 +1140,601 @@ function walkKnock(c) {
    ===================================================================== */
 const shopEnter = (i, j) => shopLot(i, j) && !isWater(i, j) && hs(i, j, 3) > .7;
 const shopId = (i, j) => Math.abs(i * 7 + j * 3) % SHOPS.length;
-const shpVar = ['bread', 'pharm', 'bread', 'groc', 'flow', 'book', 'tech', 'cloth', 'bread', 'cloth', 'toy', 'groc', 'tech', 'cloth', 'toy'];
-const shpOff = 20000, shpPos = { x: 4, y: .9, h: 0 };
-const shpCol = [[5.5, 1.1, 7.9, 2.2], [1.9, 3.2, 2.6, 10.4], [4.7, 3.2, 5.4, 10.4], [7.2, 6, 8, 11]];      /* прилавок, дві полиці, холодильник */
-const shpSay = { bread: ['Свіженька випічка, будь ласка!', 'Хліб ще теплий, беріть!'], pharm: ['Чим допомогти? Рецепт є?', 'Вітамінчики зі знижкою!'], groc: ['Доброго дня! Кошик біля входу.', 'Сьогодні акція на молоко!'], flow: ['Букет зробимо за хвилину!', 'Троянди сьогодні свіжі.'], book: ['Шукаєте щось конкретне?', 'Новинки — на лівій полиці.'], tech: ['Гарантія на все — рік!', 'Покажу, як працює.'], cloth: ['Приміряти можна, є примірочна.', 'Новa колекція!'], toy: ['Для якого віку шукаєте?', 'Це хіт цього сезону!'] };
 const shDoorTex = () => tex('sh_door', 128, 200, () => {
   X.fillStyle = '#1f9d4a'; X.fillRect(0, 0, 128, 200); const g = X.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, '#e9fbff'); g.addColorStop(1, '#f7edc6'); X.fillStyle = g; X.fillRect(10, 34, 108, 160);
   X.fillStyle = '#1f9d4a'; X.fillRect(61, 34, 6, 160); X.fillStyle = '#c9ccd1'; X.fillRect(50, 100, 5, 40); X.fillRect(73, 100, 5, 40); fitTxt('ВХІД', 64, 18, 22, '#fff', 100);
 });
-const shGoods = v => tex('sh_g_' + v, 256, 128, () => {
-  X.fillStyle = '#ece6da'; X.fillRect(0, 0, 256, 128); let n = 0; const rnd = () => (n = (n * 16807 + 11) % 2147483647) / 2147483647;
-  const pal = { groc: ['#d9362b', '#2e86de', '#f1c40f', '#27ae60', '#ecf0f1', '#e67e22', '#8e44ad'], bread: ['#c98a4b', '#e0b070', '#a8652a', '#f1d6a0'], pharm: ['#ffffff', '#dff0ff', '#bfe3c9', '#2e9d8f', '#cfd8dc'], flow: ['#e91e63', '#ffeb3b', '#ff7043', '#ba68c8', '#ffffff'], book: ['#8e2d2d', '#2d5d8e', '#2d8e5a', '#c9a227', '#5a2d8e', '#333'], tech: ['#2b2f36', '#3c4350', '#1b1e23', '#4a90d9'], cloth: ['#e57373', '#64b5f6', '#81c784', '#ffd54f', '#ba68c8', '#eeeeee'], toy: ['#f44336', '#2196f3', '#ffeb3b', '#4caf50', '#ff9800', '#e91e63'] }[v] || ['#aaa'];
-  for (let r = 0; r < 3; r++) {
-    const y0 = 6 + r * 40; X.fillStyle = '#8a7a66'; X.fillRect(0, y0 + 32, 256, 6);
-    for (let x = 4; x < 250;) {
-      const c = pal[rnd() * pal.length | 0]; X.fillStyle = c;
-      if (v === 'book') { const w = 8 + rnd() * 8, h = 24 + rnd() * 8; X.fillRect(x, y0 + 32 - h, w, h); x += w + 1; }
-      else if (v === 'bread') { const w = 18 + rnd() * 10; X.beginPath(); X.ellipse(x + w / 2, y0 + 24, w / 2, 9, 0, 0, 7); X.fill(); x += w + 4; }
-      else if (v === 'flow') { X.fillStyle = '#5a3a2a'; X.fillRect(x, y0 + 22, 12, 10); X.fillStyle = '#3f8f3f'; X.fillRect(x + 5, y0 + 10, 2, 12); X.fillStyle = c; X.beginPath(); X.arc(x + 6, y0 + 9, 6, 0, 7); X.fill(); x += 16; }
-      else if (v === 'cloth') { const w = 28 + rnd() * 10; X.fillRect(x, y0 + 14, w, 18); X.fillStyle = 'rgba(0,0,0,.15)'; X.fillRect(x, y0 + 22, w, 3); x += w + 3; }
-      else if (v === 'tech') { const w = 22 + rnd() * 10; X.fillRect(x, y0 + 12, w, 20); X.fillStyle = '#7fd4ff'; X.fillRect(x + 3, y0 + 15, w - 6, 9); x += w + 3; }
-      else if (v === 'toy') { const w = 14 + rnd() * 10; if (rnd() < .5) { X.fillRect(x, y0 + 32 - w, w, w); } else { X.beginPath(); X.arc(x + w / 2, y0 + 32 - w / 2, w / 2, 0, 7); X.fill(); } x += w + 4; }
-      else { const w = 10 + rnd() * 8, h = 18 + rnd() * 12; X.fillRect(x, y0 + 32 - h, w, h); X.fillStyle = 'rgba(255,255,255,.5)'; X.fillRect(x + 1, y0 + 34 - h, w - 2, 5); x += w + 2; }
+const shWinTex = nt => tex('sh_win' + nt, 128, 128, () => { const g = X.createLinearGradient(0, 0, 0, 128); if (nt) { g.addColorStop(0, '#0b1230'); g.addColorStop(1, '#2b2c44'); } else { g.addColorStop(0, '#9fd3f5'); g.addColorStop(1, '#e6f3d8'); } X.fillStyle = g; X.fillRect(0, 0, 128, 128); if (nt) { X.fillStyle = '#ffd98a'; for (let k = 0; k < 7; k++) X.fillRect(10 + k * 17, 70 + (k * 13) % 40, 4, 4); } X.strokeStyle = '#eee'; X.lineWidth = 6; X.strokeRect(3, 3, 122, 122); X.beginPath(); X.moveTo(64, 0); X.lineTo(64, 128); X.stroke(); });
+/* =====================================================================
+   v32: ІНТЕР'ЄРИ МАГАЗИНІВ 2.0 — справжні стелажі з ярусами й дошками, багато видів товару,
+   своя розкладка для кожного з 15 магазинів (пекарня, аптека, кав'ярня, продукти, квіти, книги,
+   техніка, одяг, піца, спорт, іграшки, морозиво, автотовари, салон краси, зоомагазин).
+   Товар поки лише для краси (його ще не можна брати) — полиці, вітрини й холодильники вже наповнені.
+   ===================================================================== */
+const shpVar = ['bread', 'pharm', 'cafe', 'groc', 'flow', 'book', 'tech', 'cloth', 'pizza', 'sport', 'toy', 'ice', 'auto', 'beauty', 'pet'];
+const shpOff = 20000, shpPos = { x: 4, y: .9, h: 0 };
+const shpSay = {
+  bread: ['Свіженька випічка, будь ласка!', 'Хліб ще теплий, беріть!'], pharm: ['Чим допомогти? Рецепт є?', 'Вітамінчики зі знижкою!'],
+  groc: ['Доброго дня! Кошик біля входу.', 'Сьогодні акція на молоко!'], flow: ['Букет зробимо за хвилину!', 'Троянди сьогодні свіжі.'],
+  book: ['Шукаєте щось конкретне?', 'Новинки — на лівій полиці.'], tech: ['Гарантія на все — рік!', 'Покажу, як працює.'],
+  cloth: ['Приміряти можна, є примірочна.', 'Нова колекція!'], toy: ['Для якого віку шукаєте?', 'Це хіт цього сезону!'],
+  cafe: ['Вам каву з собою?', 'Є свіжі еклери!'], pizza: ['Піца буде за десять хвилин!', 'З сиром чи з пепероні?'],
+  sport: ['Підібрати розмір кросівок?', 'Нова колекція м’ячів!'], ice: ['Яку кульку вам: ванільну чи шоколадну?', 'Сьогодні нова смакота — лохина!'],
+  auto: ['Яке масло потрібно для вашої машини?', 'Є шини на зиму зі знижкою.'], beauty: ['Записати вас на стрижку?', 'Маска для волосся — у подарунок!'],
+  pet: ['Для кого шукаєте корм — для кота чи пса?', 'Папуги сьогодні дуже балакучі.']
+};
+
+/* ---------- маленькі помічники для малювання товару на canvas ---------- */
+const shRnd = s => { let n = ((s | 0) * 7919 + 104729) % 2147483647; if (n <= 0) n += 2147483646; return () => (n = n * 16807 % 2147483647) / 2147483647; };
+const shI = (r, a, b) => a + (r() * (b - a) | 0);
+const shSh = (c, k) => { const q = col(c), f = v => Math.max(0, Math.min(255, v * k | 0)); return 'rgb(' + f(q[0]) + ',' + f(q[1]) + ',' + f(q[2]) + ')'; };
+const shCyl = (x, y, w, h, c) => { const g = X.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, shSh(c, 1.3)); g.addColorStop(.3, c); g.addColorStop(1, shSh(c, .55)); X.fillStyle = g; X.fillRect(x, y, w, h); };
+const shBox_ = (x, y, w, h, c) => { X.fillStyle = c; X.fillRect(x, y, w, h); X.fillStyle = 'rgba(255,255,255,.24)'; X.fillRect(x, y, w, 3); X.fillStyle = 'rgba(0,0,0,.26)'; X.fillRect(x + w - 4, y, 4, h); X.fillRect(x, y + h - 3, w, 3); };
+const shRR = (x, y, w, h, rad, c) => { X.fillStyle = c; X.beginPath(); X.moveTo(x + rad, y); X.arcTo(x + w, y, x + w, y + h, rad); X.arcTo(x + w, y + h, x, y + h, rad); X.arcTo(x, y + h, x, y, rad); X.arcTo(x, y, x + w, y, rad); X.closePath(); X.fill(); };
+const shDot = (x, y, r_, c) => { X.fillStyle = c; X.beginPath(); X.arc(x, y, r_, 0, 7); X.fill(); };
+const shEll = (x, y, rx, ry, c) => { X.fillStyle = c; X.beginPath(); X.ellipse(x, y, rx, ry, 0, 0, 7); X.fill(); };
+const shLab = (x, y, w, h, c) => { X.fillStyle = 'rgba(255,255,255,.9)'; X.fillRect(x, y, w, h); X.fillStyle = c; X.fillRect(x + w * .15, y + h * .25, w * .7, h * .22); X.fillRect(x + w * .15, y + h * .62, w * .45, h * .14); };
+
+/* кожен «малювальник» товару: (x зліва, b — лінія полиці, r — генератор, c — колір) → скільки місця зайняв */
+const shP = {
+  can(x, b, r, c) { const w = shI(r, 26, 33), h = shI(r, 34, 46); shCyl(x, b - h, w, h, c); X.fillStyle = 'rgba(255,255,255,.9)'; X.fillRect(x, b - h * .72, w, h * .34); X.fillStyle = shSh(c, .75); X.fillRect(x + w * .22, b - h * .64, w * .56, h * .12); X.fillStyle = '#c8cdd3'; X.fillRect(x, b - h, w, 3); X.fillRect(x, b - 3, w, 3); return w + 3; },
+  bottle(x, b, r, c) { const w = shI(r, 22, 29), h = shI(r, 66, 86), n = w * .36; shCyl(x, b - h * .74, w, h * .74, c); X.fillStyle = shSh(c, 1.15); X.beginPath(); X.moveTo(x, b - h * .74); X.quadraticCurveTo(x, b - h * .86, x + w / 2 - n / 2, b - h * .9); X.lineTo(x + w / 2 + n / 2, b - h * .9); X.quadraticCurveTo(x + w, b - h * .86, x + w, b - h * .74); X.fill(); shCyl(x + w / 2 - n / 2, b - h * .9, n, h * .1, shSh(c, 1.4)); shCyl(x + w / 2 - n / 2 - 1, b - h, n + 2, h * .1, r() < .5 ? '#f4f4f4' : '#d33'); X.fillStyle = 'rgba(255,255,255,.88)'; X.fillRect(x, b - h * .55, w, h * .3); X.fillStyle = shSh(c, .75); X.fillRect(x + w * .2, b - h * .5, w * .6, h * .08); return w + 3; },
+  carton(x, b, r, c) { const w = shI(r, 30, 37), h = shI(r, 58, 68); shBox_(x, b - h, w, h, '#f6f6f2'); X.fillStyle = c; X.fillRect(x, b - h * .7, w, h * .26); X.fillStyle = shSh(c, 1.1); X.beginPath(); X.moveTo(x, b - h); X.lineTo(x + w / 2, b - h - 9); X.lineTo(x + w, b - h); X.fill(); shDot(x + w / 2, b - h * .46, w * .14, '#fff'); return w + 3; },
+  box(x, b, r, c) { const w = shI(r, 36, 48), h = shI(r, 54, 72); shBox_(x, b - h, w, h, c); shDot(x + w / 2, b - h * .55, w * .26, 'rgba(255,255,255,.9)'); X.fillStyle = shSh(c, .7); X.fillRect(x + 4, b - h + 6, w - 8, 7); X.fillStyle = 'rgba(255,230,120,.9)'; X.fillRect(x + 4, b - 12, w - 8, 5); return w + 3; },
+  jar(x, b, r, c) { const w = shI(r, 28, 34), h = shI(r, 36, 44); shCyl(x, b - h, w, h - 6, c); X.fillStyle = 'rgba(255,255,255,.4)'; X.fillRect(x + 3, b - h + 4, 4, h - 14); shCyl(x - 1, b - h - 6, w + 2, 8, r() < .5 ? '#d9a21b' : '#c0392b'); X.fillStyle = '#fff'; X.fillRect(x + 3, b - h * .7, w - 6, h * .32); return w + 3; },
+  bag(x, b, r, c) { const w = shI(r, 38, 46), h = shI(r, 56, 66); X.fillStyle = c; X.beginPath(); X.moveTo(x + 2, b); X.lineTo(x, b - h * .9); X.lineTo(x + w, b - h * .9); X.lineTo(x + w - 2, b); X.fill(); X.fillStyle = shSh(c, .6); for (let k = 0; k < w; k += 4) X.fillRect(x + k, b - h, 2, h * .1 + 2); shEll(x + w / 2, b - h * .45, w * .3, h * .2, 'rgba(255,255,255,.9)'); X.fillStyle = shSh(c, 1.35); X.fillRect(x + 3, b - h * .8, 5, h * .75); return w + 3; },
+  /* випічка */
+  loaf(x, b, r) { const w = shI(r, 46, 60), h = shI(r, 26, 32), g = X.createLinearGradient(0, b - h, 0, b); g.addColorStop(0, '#e8b46a'); g.addColorStop(1, '#a8652a'); X.fillStyle = g; X.beginPath(); X.ellipse(x + w / 2, b - h / 2, w / 2, h / 2, 0, 0, 7); X.fill(); X.strokeStyle = 'rgba(255,235,190,.85)'; X.lineWidth = 3; for (let k = 0; k < 3; k++) { X.beginPath(); X.moveTo(x + w * (.28 + k * .22), b - h * .85); X.lineTo(x + w * (.2 + k * .22), b - h * .2); X.stroke(); } return w + 4; },
+  baguette(x, b, r) { const h = shI(r, 78, 100); X.save(); X.translate(x + 14, b); X.rotate(-.16); shRR(-6, -h, 12, h, 6, '#d49a52'); X.fillStyle = 'rgba(120,70,20,.35)'; X.fillRect(2, -h + 4, 3, h - 8); X.fillStyle = 'rgba(255,232,170,.95)'; for (let k = 1; k < 5; k++) X.fillRect(-4, -h * k / 5.2, 8, 3); X.restore(); return 22; },
+  bun(x, b, r) { const rr = shI(r, 13, 17); shEll(x + rr, b - rr * .8, rr, rr * .8, '#c98445'); shEll(x + rr, b - rr * 1.05, rr * .8, rr * .45, '#e3a560'); X.fillStyle = '#f6e9c8'; for (let k = 0; k < 6; k++) X.fillRect(x + rr * (.5 + k % 3 * .5), b - rr * (1.3 - k % 2 * .35), 2, 2); return rr * 2 + 3; },
+  croiss(x, b, r) { const w = shI(r, 40, 48); X.fillStyle = '#d99a4a'; for (let k = 0; k < 5; k++) { const t = k / 4, ww = 10 + Math.sin(t * Math.PI) * 14; shEll(x + 6 + t * (w - 12), b - 11 - Math.sin(t * Math.PI) * 4, ww / 2, 11 + Math.sin(t * Math.PI) * 4, k % 2 ? '#c8832f' : '#e0a85c'); } return w + 4; },
+  cake(x, b, r) { const w = shI(r, 46, 60), h = shI(r, 28, 36), cl = ['#f8dfe6', '#6b3f2a', '#fff3c4', '#f5b6c8'][shI(r, 0, 4)]; shCyl(x, b - h, w, h, cl); X.fillStyle = 'rgba(0,0,0,.18)'; X.fillRect(x, b - h * .45, w, 3); shEll(x + w / 2, b - h, w / 2, 7, shSh(cl, 1.15)); X.fillStyle = '#c62828'; for (let k = 0; k < 4; k++) shDot(x + w * (.2 + k * .2), b - h - 2, 4, '#c62828'); return w + 4; },
+  /* аптека, краса */
+  pbox(x, b, r, c) { const w = shI(r, 34, 46), h = shI(r, 40, 58); shBox_(x, b - h, w, h, c); X.fillStyle = '#2e9d6a'; X.fillRect(x, b - h * .3, w, h * .14); X.fillRect(x + w / 2 - 3, b - h * .85, 6, 16); X.fillRect(x + w / 2 - 8, b - h * .85 + 5, 16, 6); X.fillStyle = 'rgba(0,0,0,.4)'; X.fillRect(x + 4, b - h * .55, w - 8, 3); return w + 3; },
+  amber(x, b, r) { const w = shI(r, 22, 28), h = shI(r, 38, 50); shCyl(x, b - h, w, h - 8, '#a85a1c'); shCyl(x - 1, b - h - 7, w + 2, 9, '#f2f2f2'); X.fillStyle = '#fff'; X.fillRect(x + 2, b - h * .75, w - 4, h * .32); X.fillStyle = '#2e9d8f'; X.fillRect(x + 4, b - h * .66, w - 8, 4); return w + 4; },
+  tube(x, b, r, c) { const w = shI(r, 16, 20), h = shI(r, 52, 68); shRR(x, b - h, w, h, 4, c); X.fillStyle = 'rgba(255,255,255,.85)'; X.fillRect(x + 2, b - h * .65, w - 4, h * .25); shCyl(x + 3, b - h - 8, w - 6, 9, '#eceff1'); X.fillStyle = 'rgba(0,0,0,.25)'; X.fillRect(x, b - 5, w, 5); return w + 4; },
+  vit(x, b, r, c) { const w = shI(r, 34, 42), h = shI(r, 48, 60); shCyl(x, b - h, w, h - 9, '#f4f4f1'); shCyl(x - 1, b - h - 8, w + 2, 10, c); X.fillStyle = c; X.fillRect(x + 3, b - h * .7, w - 6, h * .3); shDot(x + w / 2, b - h * .55, 5, '#fff'); return w + 4; },
+  spray(x, b, r, c) { const w = shI(r, 22, 28), h = shI(r, 50, 64); shCyl(x, b - h * .8, w, h * .8, c); shCyl(x + w * .3, b - h * .94, w * .4, h * .16, '#eee'); X.fillStyle = '#eee'; X.fillRect(x + w * .1, b - h, w * .6, 5); shLab(x + 2, b - h * .55, w - 4, h * .3, shSh(c, .6)); return w + 3; },
+  shamp(x, b, r, c) { const w = shI(r, 26, 32), h = shI(r, 60, 76); shRR(x, b - h * .85, w, h * .85, 6, c); X.fillStyle = 'rgba(255,255,255,.25)'; X.fillRect(x + 4, b - h * .8, 4, h * .7); shCyl(x + w * .35, b - h, w * .3, h * .15, '#e8e8ec'); X.fillRect(x + w * .35, b - h, w * .55, 5); shLab(x + 3, b - h * .6, w - 6, h * .35, shSh(c, .6)); return w + 3; },
+  cream(x, b, r, c) { const w = shI(r, 34, 42), h = shI(r, 22, 28); shCyl(x, b - h, w, h - 8, '#f7efe8'); shCyl(x - 1, b - h * 1.02 - 6, w + 2, 11, c); X.fillStyle = c; X.fillRect(x + 4, b - h * .55, w - 8, 5); return w + 3; },
+  lipst(x, b, r, c) { const w = 12; shCyl(x, b - 30, w, 26, '#2a2a2e'); shCyl(x + 1, b - 40, w - 2, 12, '#cfae6a'); X.fillStyle = c; X.fillRect(x + 2, b - 52, w - 4, 13); shRR(x, b - 6, w, 6, 2, '#cfae6a'); return w + 4; },
+  nail(x, b, r, c) { const w = 18; shRR(x, b - 22, w, 20, 5, c); shCyl(x + 4, b - 34, w - 8, 14, '#222'); X.fillStyle = 'rgba(255,255,255,.4)'; X.fillRect(x + 3, b - 19, 3, 12); return w + 4; },
+  /* кав'ярня, піца */
+  cbag(x, b, r, c) { const w = shI(r, 40, 50), h = shI(r, 62, 76); X.fillStyle = c; X.beginPath(); X.moveTo(x + 3, b); X.lineTo(x, b - h * .92); X.lineTo(x + w, b - h * .92); X.lineTo(x + w - 3, b); X.fill(); X.fillStyle = shSh(c, .7); X.fillRect(x, b - h, w, 9); X.fillStyle = '#efe3c8'; X.fillRect(x + 6, b - h * .7, w - 12, h * .36); shDot(x + w / 2, b - h * .52, 7, shSh(c, .8)); X.fillStyle = shSh(c, 1.3); X.fillRect(x + 3, b - h * .85, 4, h * .8); return w + 3; },
+  tin(x, b, r, c) { const w = shI(r, 28, 34), h = shI(r, 44, 56); shCyl(x, b - h, w, h, c); shCyl(x - 1, b - h - 5, w + 2, 8, '#d4b25f'); X.fillStyle = '#f4ead2'; X.fillRect(x + 3, b - h * .75, w - 6, h * .4); shDot(x + w / 2, b - h * .55, 6, shSh(c, .8)); return w + 4; },
+  syrup(x, b, r, c) { const w = shI(r, 20, 26), h = shI(r, 62, 78); shCyl(x, b - h * .72, w, h * .72, c); X.fillStyle = shSh(c, 1.2); X.beginPath(); X.moveTo(x, b - h * .72); X.lineTo(x + w * .35, b - h * .92); X.lineTo(x + w * .65, b - h * .92); X.lineTo(x + w, b - h * .72); X.fill(); shCyl(x + w * .33, b - h, w * .34, h * .1, '#e6e6ea'); shLab(x + 2, b - h * .55, w - 4, h * .3, shSh(c, .6)); return w + 3; },
+  mugs(x, b, r, c) { const w = 40; for (let k = 0; k < 2; k++) { const xx = x + k * 20; shCyl(xx, b - 28, 16, 28, k ? '#f4f4f4' : c); X.strokeStyle = k ? '#ddd' : shSh(c, .7); X.lineWidth = 3; X.beginPath(); X.arc(xx + 17, b - 15, 6, -1.4, 1.4); X.stroke(); X.fillStyle = 'rgba(0,0,0,.2)'; X.fillRect(xx, b - 28, 16, 3); } return w + 4; },
+  pzbox(x, b, r, c) { const w = shI(r, 56, 66); let y = b; for (let k = 0; k < 4; k++) { shBox_(x, y - 11, w, 11, k % 2 ? '#e8d2a8' : '#f3e6c8'); X.fillStyle = c; X.fillRect(x + 6, y - 7, w - 12, 3); y -= 11; } X.fillStyle = c; X.fillRect(x + w * .3, y - 2, w * .4, 2); return w + 4; },
+  sauce(x, b, r, c) { const w = shI(r, 20, 26), h = shI(r, 44, 58); shRR(x, b - h * .8, w, h * .8, 5, c); shCyl(x + w * .3, b - h, w * .4, h * .22, shSh(c, 1.2)); shLab(x + 2, b - h * .55, w - 4, h * .25, shSh(c, .6)); return w + 3; },
+  /* квіти й рослини */
+  vase(x, b, r, c) { const w = shI(r, 30, 38), h = shI(r, 34, 44); X.fillStyle = 'rgba(160,210,230,.75)'; X.beginPath(); X.moveTo(x + 4, b); X.lineTo(x, b - h); X.lineTo(x + w, b - h); X.lineTo(x + w - 4, b); X.fill(); X.strokeStyle = '#3f8f3f'; X.lineWidth = 2; for (let k = 0; k < 4; k++) { X.beginPath(); X.moveTo(x + w * (.25 + k * .17), b - 4); X.lineTo(x + w * (.1 + k * .27), b - h - 20); X.stroke(); shDot(x + w * (.1 + k * .27), b - h - 22, 7, k % 2 ? c : shSh(c, .8)); } return w + 8; },
+  potp(x, b, r, c) { const w = shI(r, 30, 38), h = shI(r, 22, 28); X.fillStyle = '#b5651d'; X.beginPath(); X.moveTo(x + 3, b); X.lineTo(x, b - h); X.lineTo(x + w, b - h); X.lineTo(x + w - 3, b); X.fill(); X.fillStyle = 'rgba(255,255,255,.2)'; X.fillRect(x + 3, b - h, 5, h); for (let k = 0; k < 5; k++) { const a = -1.2 + k * .6; X.fillStyle = k % 2 ? '#3f8f3f' : '#58a84a'; X.beginPath(); X.ellipse(x + w / 2 + Math.sin(a) * w * .35, b - h - 12 - Math.cos(a) * 14, 6, 14, a, 0, 7); X.fill(); } if (r() < .5) shDot(x + w / 2, b - h - 24, 6, c); return w + 6; },
+  seed(x, b, r, c) { const w = shI(r, 26, 32), h = shI(r, 38, 46); shBox_(x, b - h, w, h, '#f5f0e2'); shDot(x + w / 2, b - h * .58, w * .3, c); shDot(x + w / 2, b - h * .58, w * .12, '#ffe066'); X.fillStyle = '#3f8f3f'; X.fillRect(x + w / 2 - 1, b - h * .4, 2, h * .3); X.fillRect(x + 3, b - h + 4, w - 6, 4); return w + 3; },
+  ribbon(x, b, r, c) { const w = 22; shCyl(x, b - 26, w, 26, c); shCyl(x + 4, b - 26, w - 8, 26, shSh(c, .6)); X.fillStyle = 'rgba(255,255,255,.35)'; X.fillRect(x, b - 26, w, 3); return w + 4; },
+  bouq(x, b, r, c) { const w = 54; X.fillStyle = '#8fa2ad'; X.beginPath(); X.moveTo(x + 8, b); X.lineTo(x + 4, b - 24); X.lineTo(x + w - 4, b - 24); X.lineTo(x + w - 8, b); X.fill(); X.strokeStyle = '#3f8f3f'; X.lineWidth = 2; const cs = [c, shSh(c, .85), '#ffffff', '#ffd54f']; for (let k = 0; k < 7; k++) { const sx = x + 10 + k * 5.5, tx = x + 6 + k * 7.2, ty = b - 52 - (k % 3) * 8; X.beginPath(); X.moveTo(sx, b - 24); X.lineTo(tx, ty); X.stroke(); shDot(tx, ty, 8, cs[k % 4]); shDot(tx, ty, 3, 'rgba(255,214,90,.9)'); } return w + 6; },
+  /* книги */
+  spine(x, b, r) { const w = shI(r, 10, 22), h = shI(r, 66, 104), cl = ['#8e2d2d', '#2d5d8e', '#2d8e5a', '#c9a227', '#5a2d8e', '#333', '#b5651d', '#1f7a8c', '#a83a6a'][shI(r, 0, 9)]; X.fillStyle = cl; X.fillRect(x, b - h, w, h); X.fillStyle = 'rgba(255,255,255,.22)'; X.fillRect(x, b - h, 2, h); X.fillStyle = 'rgba(0,0,0,.3)'; X.fillRect(x + w - 2, b - h, 2, h); X.fillStyle = '#e8d9a8'; X.fillRect(x + 1, b - h + 8, w - 2, 3); X.fillRect(x + 1, b - 12, w - 2, 3); X.fillStyle = 'rgba(255,255,255,.75)'; X.fillRect(x + w * .3, b - h * .75, w * .4, h * .35); return w + 1; },
+  cover(x, b, r) { const w = shI(r, 48, 56), h = shI(r, 70, 80), g = X.createLinearGradient(x, b - h, x + w, b); const a = ['#2d5d8e', '#8e2d2d', '#2d8e5a', '#5a2d8e', '#c9a227'][shI(r, 0, 5)]; g.addColorStop(0, shSh(a, 1.25)); g.addColorStop(1, shSh(a, .7)); X.fillStyle = g; X.fillRect(x, b - h, w, h); shDot(x + w / 2, b - h * .55, w * .26, 'rgba(255,255,255,.85)'); X.fillStyle = '#f6e9b6'; X.fillRect(x + 5, b - h + 6, w - 10, 8); X.fillRect(x + 10, b - h + 18, w - 20, 4); X.fillStyle = 'rgba(0,0,0,.28)'; X.fillRect(x, b - h, 4, h); return w + 4; },
+  bstack(x, b, r) { const w = shI(r, 56, 70); let y = b; for (let k = 0; k < 4; k++) { const hh = shI(r, 9, 14), cl = ['#8e2d2d', '#2d5d8e', '#2d8e5a', '#c9a227', '#5a2d8e'][shI(r, 0, 5)]; X.fillStyle = cl; X.fillRect(x + (k % 2) * 3, y - hh, w - (k % 3) * 4, hh); X.fillStyle = '#f2e6c6'; X.fillRect(x + (k % 2) * 3 + 3, y - hh + 2, w - (k % 3) * 4 - 4, hh - 5); y -= hh; } return w + 6; },
+  /* техніка */
+  pbox2(x, b, r, c) { const w = shI(r, 30, 40), h = shI(r, 50, 66); shBox_(x, b - h, w, h, c); X.fillStyle = 'rgba(120,200,255,.9)'; X.fillRect(x + 4, b - h + 6, w - 8, h * .45); shDot(x + w / 2, b - h * .22, 4, 'rgba(255,255,255,.8)'); X.fillStyle = 'rgba(255,255,255,.8)'; X.fillRect(x + 4, b - h * .1, w - 8, 3); return w + 4; },
+  lap(x, b, r, c) { const w = shI(r, 62, 74), h = shI(r, 40, 48); X.fillStyle = '#20242b'; X.fillRect(x + 4, b - h, w - 8, h - 5); const g = X.createLinearGradient(x, b - h, x + w, b); g.addColorStop(0, '#4a90d9'); g.addColorStop(1, '#a16bd6'); X.fillStyle = g; X.fillRect(x + 7, b - h + 3, w - 14, h - 11); shRR(x, b - 6, w, 6, 2, '#b8bcc4'); return w + 4; },
+  hphone(x, b, r, c) { const w = shI(r, 42, 50); X.strokeStyle = c; X.lineWidth = 6; X.beginPath(); X.arc(x + w / 2, b - 30, w / 2 - 4, Math.PI, 0); X.stroke(); shRR(x, b - 32, 12, 24, 5, c); shRR(x + w - 12, b - 32, 12, 24, 5, c); X.fillStyle = 'rgba(255,255,255,.25)'; X.fillRect(x + 2, b - 30, 3, 18); return w + 4; },
+  spk(x, b, r, c) { const w = shI(r, 32, 40), h = shI(r, 50, 64); shBox_(x, b - h, w, h, '#23262c'); shDot(x + w / 2, b - h * .68, w * .3, '#3a3e47'); shDot(x + w / 2, b - h * .68, w * .12, '#8a909a'); shDot(x + w / 2, b - h * .28, w * .2, '#3a3e47'); return w + 4; },
+  cons(x, b, r, c) { const w = shI(r, 46, 56), h = shI(r, 34, 44); shBox_(x, b - h, w, h, '#eceef2'); X.fillStyle = '#2e6fe0'; X.fillRect(x + 4, b - h * .6, w - 8, h * .2); X.fillStyle = '#1b1e23'; X.fillRect(x + w * .35, b - h + 4, w * .3, h * .2); shDot(x + 8, b - 8, 3, '#2ecc71'); return w + 4; },
+  cam(x, b, r) { const w = shI(r, 40, 48), h = 30; shRR(x, b - h, w, h, 4, '#2b2f36'); shDot(x + w * .55, b - h * .5, 10, '#10141a'); shDot(x + w * .55, b - h * .5, 6, '#3d6fa8'); X.fillStyle = '#c8ccd2'; X.fillRect(x + 4, b - h - 4, 12, 5); return w + 4; },
+  /* одяг, спорт */
+  fold(x, b, r, c) { const w = shI(r, 44, 56), n = shI(r, 3, 7); let y = b; for (let k = 0; k < n; k++) { const cc = shSh(c, .85 + (k % 3) * .12); X.fillStyle = cc; X.fillRect(x + (k % 2), y - 11, w - (k % 2) * 2, 11); X.fillStyle = 'rgba(255,255,255,.3)'; X.fillRect(x + (k % 2), y - 11, w - (k % 2) * 2, 2); X.fillStyle = 'rgba(0,0,0,.2)'; X.fillRect(x + (k % 2), y - 2, w - (k % 2) * 2, 2); y -= 11; } X.fillStyle = shSh(c, .6); X.beginPath(); X.arc(x + w / 2, y, 7, 0, Math.PI); X.fill(); return w + 4; },
+  shoe(x, b, r, c) { const w = shI(r, 52, 62), h = 28; X.fillStyle = c; X.beginPath(); X.moveTo(x, b - 8); X.lineTo(x + 4, b - h); X.lineTo(x + w * .4, b - h + 2); X.lineTo(x + w * .55, b - h * .55); X.lineTo(x + w, b - h * .45); X.lineTo(x + w, b - 8); X.fill(); X.fillStyle = '#f4f4f4'; X.fillRect(x - 1, b - 9, w + 2, 9); X.fillStyle = 'rgba(0,0,0,.2)'; X.fillRect(x - 1, b - 3, w + 2, 3); X.fillStyle = '#fff'; for (let k = 0; k < 3; k++) X.fillRect(x + w * (.42 + k * .1), b - h * .62 + k * 2, 5, 2); X.fillStyle = 'rgba(255,255,255,.35)'; X.fillRect(x + 6, b - h + 6, 14, 3); return w + 6; },
+  jeans(x, b, r) { const w = shI(r, 46, 58); let y = b; for (let k = 0; k < 5; k++) { X.fillStyle = ['#3a5f98', '#2d4d80', '#4a74b2', '#26406c', '#5483c0'][k]; X.fillRect(x, y - 10, w, 10); X.fillStyle = 'rgba(255,200,120,.7)'; X.fillRect(x + 4, y - 8, w * .25, 2); X.fillRect(x + w * .6, y - 8, w * .25, 2); y -= 10; } return w + 4; },
+  hbag(x, b, r, c) { const w = shI(r, 40, 50), h = shI(r, 30, 38); X.strokeStyle = shSh(c, .7); X.lineWidth = 4; X.beginPath(); X.arc(x + w / 2, b - h, w * .3, Math.PI, 0); X.stroke(); X.fillStyle = c; X.beginPath(); X.moveTo(x, b - h); X.lineTo(x + w, b - h); X.lineTo(x + w - 4, b); X.lineTo(x + 4, b); X.fill(); X.fillStyle = 'rgba(255,255,255,.25)'; X.fillRect(x + 3, b - h, 5, h); shDot(x + w / 2, b - h * .65, 4, '#d4b25f'); return w + 4; },
+  capw(x, b, r, c) { const w = 40; X.fillStyle = c; X.beginPath(); X.arc(x + 18, b - 6, 17, Math.PI, 0); X.fill(); X.fillStyle = shSh(c, .7); X.fillRect(x + 16, b - 8, 26, 5); shDot(x + 18, b - 23, 3, shSh(c, .6)); return w + 4; },
+  sball(x, b, r, c) { const rr = shI(r, 17, 21); const g = X.createRadialGradient(x + rr * .7, b - rr * 1.3, 2, x + rr, b - rr, rr); g.addColorStop(0, '#fff'); g.addColorStop(1, shSh(c, .75)); X.fillStyle = g; X.beginPath(); X.arc(x + rr, b - rr, rr, 0, 7); X.fill(); X.fillStyle = 'rgba(20,20,24,.75)'; for (let k = 0; k < 5; k++) { const a = k * 1.2566; X.beginPath(); X.arc(x + rr + Math.cos(a) * rr * .55, b - rr + Math.sin(a) * rr * .55, rr * .2, 0, 7); X.fill(); } shDot(x + rr, b - rr, rr * .22, 'rgba(20,20,24,.75)'); return rr * 2 + 4; },
+  dumb(x, b, r, c) { const w = 50; X.fillStyle = '#9aa0a8'; X.fillRect(x + 10, b - 18, w - 20, 5); for (const px of [x, x + w - 12]) { shCyl(px, b - 30, 12, 30, '#2a2d33'); X.fillStyle = c; X.fillRect(px + 2, b - 26, 8, 3); } return w + 6; },
+  prot(x, b, r, c) { const w = shI(r, 38, 46), h = shI(r, 56, 70); shCyl(x, b - h, w, h - 10, c); shCyl(x - 1, b - h - 8, w + 2, 11, '#222'); X.fillStyle = '#fff'; X.fillRect(x + 4, b - h * .75, w - 8, h * .34); X.fillStyle = c; X.fillRect(x + 7, b - h * .66, w - 14, 6); X.fillStyle = '#222'; X.fillRect(x + 7, b - h * .5, w - 14, 4); return w + 4; },
+  /* іграшки */
+  bear(x, b, r, c) { const w = shI(r, 40, 48), cl = ['#a8703a', '#d9a066', '#e8b4c8', '#8aa8d8', '#c9a227'][shI(r, 0, 5)]; shEll(x + w / 2, b - 20, w * .36, 20, cl); shDot(x + w / 2, b - 50, w * .3, cl); shDot(x + w * .22, b - 62, 7, cl); shDot(x + w * .78, b - 62, 7, cl); shEll(x + w / 2, b - 46, 9, 7, shSh(cl, 1.35)); shDot(x + w * .4, b - 52, 2.5, '#222'); shDot(x + w * .6, b - 52, 2.5, '#222'); shDot(x + w / 2, b - 47, 2.5, '#4a2a18'); shEll(x + w / 2, b - 20, w * .2, 12, shSh(cl, 1.3)); shEll(x + w * .12, b - 26, 7, 10, cl); shEll(x + w * .88, b - 26, 7, 10, cl); return w + 4; },
+  tbox(x, b, r, c) { const w = shI(r, 48, 58), h = shI(r, 40, 52); shBox_(x, b - h, w, h, c); X.fillStyle = 'rgba(255,255,255,.92)'; X.fillRect(x + 5, b - h + 5, w - 10, h * .6); const t = shI(r, 0, 3); if (t === 0) { X.fillStyle = shSh(c, .8); X.fillRect(x + 10, b - h * .55, w - 20, 10); shDot(x + 16, b - h * .4, 5, '#222'); shDot(x + w - 16, b - h * .4, 5, '#222'); } else if (t === 1) { X.fillStyle = shSh(c, .8); X.beginPath(); X.moveTo(x + 10, b - h * .3); X.lineTo(x + w / 2, b - h * .75); X.lineTo(x + w - 10, b - h * .3); X.fill(); } else shDot(x + w / 2, b - h * .5, w * .22, shSh(c, .9)); X.fillStyle = shSh(c, .6); X.fillRect(x + 5, b - h * .22, w - 10, 6); return w + 4; },
+  ball(x, b, r, c) { const rr = shI(r, 14, 19); shDot(x + rr, b - rr, rr, c); X.fillStyle = 'rgba(255,255,255,.85)'; X.fillRect(x + 2, b - rr - 3, rr * 2 - 4, 6); shDot(x + rr * .7, b - rr * 1.4, rr * .25, 'rgba(255,255,255,.7)'); return rr * 2 + 4; },
+  blocks(x, b, r) { const cs = ['#f44336', '#2196f3', '#ffeb3b', '#4caf50', '#ff9800']; shBox_(x, b - 20, 20, 20, cs[shI(r, 0, 5)]); shBox_(x + 22, b - 20, 20, 20, cs[shI(r, 0, 5)]); shBox_(x + 11, b - 40, 20, 20, cs[shI(r, 0, 5)]); X.fillStyle = '#fff'; X.font = 'bold 12px sans-serif'; X.textAlign = 'center'; X.fillText('A', x + 10, b - 6); X.fillText('B', x + 32, b - 6); X.fillText('C', x + 21, b - 26); return 48; },
+  robot(x, b, r, c) { const w = 32; shBox_(x + 2, b - 34, w - 4, 34, c); shBox_(x + 6, b - 52, w - 12, 18, shSh(c, 1.2)); shDot(x + 11, b - 44, 3, '#fff'); shDot(x + w - 11, b - 44, 3, '#fff'); X.fillStyle = '#222'; X.fillRect(x + w / 2 - 1, b - 60, 2, 8); shDot(x + w / 2, b - 61, 3, '#ff5252'); X.fillStyle = shSh(c, .6); X.fillRect(x + 8, b - 24, w - 16, 5); return w + 6; },
+  puzzle(x, b, r, c) { const w = shI(r, 62, 74), h = shI(r, 12, 18); let y = b; for (let k = 0; k < 2; k++) { shBox_(x, y - h, w, h, k ? shSh(c, .8) : c); X.fillStyle = 'rgba(255,255,255,.9)'; X.fillRect(x + 8, y - h + 4, w * .35, h - 8); y -= h; } return w + 4; },
+  /* морозиво */
+  tub(x, b, r, c) { const w = shI(r, 50, 58), h = shI(r, 32, 38); shCyl(x, b - h, w, h, '#f8f4ec'); shCyl(x - 1, b - h - 5, w + 2, 9, c); X.fillStyle = c; X.fillRect(x + 6, b - h * .75, w - 12, h * .38); shDot(x + w / 2, b - h * .56, 7, 'rgba(255,255,255,.9)'); X.fillStyle = 'rgba(255,255,255,.55)'; for (let k = 0; k < 6; k++) X.fillRect(x + 3 + k * 8, b - h - 3 - (k % 2) * 3, 3, 3); return w + 4; },
+  icecone(x, b, r, c) { const w = 28; X.fillStyle = '#d9a35a'; X.beginPath(); X.moveTo(x + 2, b - 36); X.lineTo(x + w - 2, b - 36); X.lineTo(x + w / 2, b); X.fill(); X.strokeStyle = 'rgba(120,70,20,.5)'; X.lineWidth = 1.5; for (let k = 0; k < 4; k++) { X.beginPath(); X.moveTo(x + 4 + k * 5, b - 36); X.lineTo(x + w / 2, b - 2); X.stroke(); } shDot(x + w / 2, b - 44, 13, c); shDot(x + w / 2, b - 56, 9, shSh(c, 1.15)); shDot(x + w / 2 - 3, b - 62, 3, '#c62828'); return w + 6; },
+  popsic(x, b, r, c) { const w = 18; shRR(x, b - 56, w, 44, 7, c); X.fillStyle = '#e8c88a'; X.fillRect(x + w / 2 - 3, b - 14, 6, 14); X.fillStyle = 'rgba(255,255,255,.4)'; X.fillRect(x + 3, b - 50, 3, 30); return w + 5; },
+  /* авто */
+  canist(x, b, r, c) { const w = shI(r, 38, 48), h = shI(r, 48, 58); shBox_(x, b - h, w, h, c); X.fillStyle = shSh(c, .65); X.fillRect(x + 4, b - h - 6, 12, 7); X.strokeStyle = shSh(c, .65); X.lineWidth = 4; X.beginPath(); X.moveTo(x + w - 12, b - h); X.lineTo(x + w - 12, b - h - 8); X.lineTo(x + w - 4, b - h - 8); X.stroke(); X.fillStyle = '#fff'; X.fillRect(x + 5, b - h * .7, w - 10, h * .4); X.fillStyle = '#222'; X.fillRect(x + 8, b - h * .58, w - 16, 5); X.fillStyle = c; X.fillRect(x + 8, b - h * .4, w * .4, 5); return w + 4; },
+  oil(x, b, r, c) { const w = shI(r, 24, 30), h = shI(r, 44, 54); shRR(x, b - h, w, h, 4, c); shCyl(x + 3, b - h - 7, 9, 8, '#222'); X.fillStyle = '#fff'; X.fillRect(x + 3, b - h * .7, w - 6, h * .36); X.fillStyle = '#222'; X.fillRect(x + 6, b - h * .6, w - 12, 4); return w + 3; },
+  fresh(x, b, r, c) { const w = 24; X.fillStyle = c; X.beginPath(); X.moveTo(x + w / 2, b - 44); X.lineTo(x + w, b - 12); X.lineTo(x, b - 12); X.fill(); X.beginPath(); X.moveTo(x + w / 2, b - 30); X.lineTo(x + w + 3, b); X.lineTo(x - 3, b); X.fill(); X.strokeStyle = '#ddd'; X.lineWidth = 1.5; X.beginPath(); X.moveTo(x + w / 2, b - 44); X.lineTo(x + w / 2, b - 58); X.stroke(); return w + 8; },
+  wiper(x, b, r, c) { const w = shI(r, 64, 78); shBox_(x, b - 12, w, 12, '#23262c'); X.fillStyle = c; X.fillRect(x + 6, b - 9, w * .3, 5); X.fillStyle = '#ddd'; X.fillRect(x + w * .5, b - 9, w * .4, 5); return w + 4; },
+  tireb(x, b, r) { const rr = 24; shDot(x + rr, b - rr, rr, '#17181c'); shDot(x + rr, b - rr, rr * .62, '#2a2c32'); shDot(x + rr, b - rr, rr * .5, '#9aa0a8'); for (let k = 0; k < 5; k++) { const a = k * 1.2566; shDot(x + rr + Math.cos(a) * rr * .28, b - rr + Math.sin(a) * rr * .28, 2.5, '#444'); } shDot(x + rr, b - rr, rr * .1, '#444'); return rr * 2 + 4; },
+  /* зоо */
+  pbag(x, b, r, c) { const w = shI(r, 62, 74), h = shI(r, 84, 100); X.fillStyle = c; X.beginPath(); X.moveTo(x + 4, b); X.lineTo(x, b - h * .94); X.lineTo(x + w, b - h * .94); X.lineTo(x + w - 4, b); X.fill(); X.fillStyle = shSh(c, .65); X.fillRect(x, b - h, w, 10); shDot(x + w / 2, b - h * .55, w * .26, 'rgba(255,255,255,.92)'); X.fillStyle = shSh(c, .6); shDot(x + w / 2 - 6, b - h * .6, 6, shSh(c, .6)); shDot(x + w / 2 + 6, b - h * .6, 6, shSh(c, .6)); shEll(x + w / 2, b - h * .5, 10, 8, shSh(c, .6)); X.fillStyle = 'rgba(255,255,255,.9)'; X.fillRect(x + 8, b - h * .25, w - 16, 8); X.fillStyle = shSh(c, 1.35); X.fillRect(x + 4, b - h * .88, 5, h * .8); return w + 4; },
+  bone(x, b, r, c) { const w = 50; shRR(x + 6, b - 20, w - 12, 9, 4, c); for (const [px, py] of [[x + 6, b - 22], [x + 6, b - 11], [x + w - 6, b - 22], [x + w - 6, b - 11]]) shDot(px, py, 6, c); X.fillStyle = 'rgba(255,255,255,.35)'; X.fillRect(x + 12, b - 18, w - 24, 2); return w + 4; },
+  litter(x, b, r, c) { const w = shI(r, 56, 66), h = shI(r, 62, 72); shBox_(x, b - h, w, h, c); X.fillStyle = 'rgba(255,255,255,.92)'; X.fillRect(x + 6, b - h * .75, w - 12, h * .4); shEll(x + w / 2, b - h * .55, 9, 11, shSh(c, .7)); shDot(x + w / 2 - 7, b - h * .66, 4, shSh(c, .7)); shDot(x + w / 2 + 7, b - h * .66, 4, shSh(c, .7)); X.fillStyle = shSh(c, .6); X.fillRect(x + 6, b - 14, w - 12, 5); return w + 4; },
+  /* молочне */
+  yog(x, b, r, c) { const w = shI(r, 22, 26), h = 24; for (let k = 0; k < 3; k++) { const xx = x + k * (w + 1); X.fillStyle = '#f8f8f4'; X.beginPath(); X.moveTo(xx, b - h); X.lineTo(xx + w, b - h); X.lineTo(xx + w - 3, b); X.lineTo(xx + 3, b); X.fill(); X.fillStyle = c; X.fillRect(xx + 1, b - h * .8, w - 2, h * .36); shCyl(xx - 1, b - h - 3, w + 2, 5, shSh(c, 1.2)); } return (w + 1) * 3 + 3; },
+  pizza(x, b, r) { const rr = 24; shDot(x + rr, b - rr, rr, '#d9a050'); shDot(x + rr, b - rr, rr - 4, '#c0392b'); shDot(x + rr, b - rr, rr - 7, '#f1c64a'); X.fillStyle = '#b3271c'; for (let k = 0; k < 7; k++) shDot(x + rr + Math.cos(k * 2.3) * 12 * (k % 2 ? .6 : 1), b - rr + Math.sin(k * 2.3) * 12 * (k % 2 ? .6 : 1), 4, '#b3271c'); X.fillStyle = '#3f8f3f'; for (let k = 0; k < 5; k++) X.fillRect(x + 12 + k * 6, b - rr - 10 + (k % 3) * 6, 3, 2); return rr * 2 + 6; },
+  pslice(x, b, r) { const w = 40; X.fillStyle = '#d9a050'; X.beginPath(); X.moveTo(x, b - 6); X.lineTo(x + w, b - 6); X.lineTo(x + w / 2, b - 58); X.fill(); X.fillStyle = '#f1c64a'; X.beginPath(); X.moveTo(x + 5, b - 9); X.lineTo(x + w - 5, b - 9); X.lineTo(x + w / 2, b - 50); X.fill(); shDot(x + w / 2, b - 22, 4, '#b3271c'); shDot(x + w / 2 - 8, b - 14, 3.5, '#b3271c'); shDot(x + w / 2 + 8, b - 14, 3.5, '#b3271c'); return w + 8; },
+  cheese(x, b, r) { const w = shI(r, 40, 48), h = 26; X.fillStyle = '#f2c94c'; X.beginPath(); X.moveTo(x, b); X.lineTo(x, b - h); X.lineTo(x + w, b - h * .5); X.lineTo(x + w, b); X.fill(); X.fillStyle = '#d9a82a'; shDot(x + 10, b - 10, 3, '#d9a82a'); shDot(x + 24, b - 8, 4, '#d9a82a'); shDot(x + 30, b - 16, 2.5, '#d9a82a'); X.fillStyle = 'rgba(255,255,255,.4)'; X.fillRect(x, b - h, w * .5, 3); return w + 4; }
+};
+
+/* ---------- види магазинів: кольори, підлога, що лежить на полицях ---------- */
+const SHV = {
+  groc: { back: '#efe9dc', lip: '#c9c3b6', it: [['can', 3], ['bottle', 3], ['carton', 3], ['box', 4], ['jar', 2], ['bag', 3]], cols: ['#d9362b', '#2e86de', '#f1c40f', '#27ae60', '#e67e22', '#8e44ad', '#ecf0f1', '#16a085'], wall: [238, 232, 214], band: [196, 70, 52], fl: ['tile', '#d8d6cf', '#b4b2aa'], acc: '#c0392b' },
+  bread: { back: '#f0dfc0', lip: '#a07a52', it: [['loaf', 4], ['baguette', 3], ['bun', 3], ['croiss', 2], ['cake', 1]], cols: ['#e8b46a'], wall: [240, 222, 190], band: [150, 98, 60], fl: ['wood', '#c4a078'], acc: '#a8552a' },
+  pharm: { back: '#f3f8f6', lip: '#d5dedb', it: [['pbox', 5], ['amber', 3], ['tube', 2], ['vit', 3], ['spray', 2]], cols: ['#ffffff', '#dff0ff', '#bfe3c9', '#2e9d8f', '#cfe8f7', '#f5c6d0'], wall: [232, 244, 240], band: [40, 150, 110], fl: ['tile', '#e8ecec', '#cfd8d8'], acc: '#17805a' },
+  cafe: { back: '#3a2a20', lip: '#6b4a32', it: [['cbag', 4], ['tin', 3], ['syrup', 3], ['mugs', 3]], cols: ['#6f4a2f', '#a8552a', '#2f5d3f', '#8a2f2f', '#d9b36a', '#d9d4c8'], wall: [226, 204, 172], band: [90, 58, 40], fl: ['wood', '#a9835b'], acc: '#5a3825' },
+  flow: { back: '#e8efe2', lip: '#b9c6aa', it: [['vase', 4], ['potp', 4], ['seed', 3], ['ribbon', 2]], cols: ['#e91e63', '#ffeb3b', '#ff7043', '#ba68c8', '#ffffff', '#f48fb1'], wall: [238, 224, 232], band: [176, 70, 130], fl: ['tile', '#aec6a0', '#92ac86'], acc: '#b03a80' },
+  book: { back: '#d9cdb4', lip: '#6e5036', it: [['spine', 10], ['cover', 3], ['bstack', 2]], cols: ['#8e2d2d'], wall: [222, 214, 198], band: [90, 62, 40], fl: ['wood', '#8c6a48'], acc: '#2e4a8a' },
+  tech: { back: '#c9ced8', lip: '#6c7482', it: [['pbox2', 4], ['lap', 2], ['hphone', 2], ['spk', 2], ['cons', 2], ['cam', 1]], cols: ['#2b2f36', '#3c4350', '#e8eaee', '#4a90d9', '#e8603c', '#27ae60'], wall: [210, 214, 222], band: [40, 48, 62], fl: ['conc', '#8a909a'], acc: '#1f2a36' },
+  cloth: { back: '#efe9f2', lip: '#c9c0d4', it: [['fold', 6], ['shoe', 2], ['jeans', 3], ['hbag', 2], ['capw', 1]], cols: ['#e57373', '#64b5f6', '#81c784', '#ffd54f', '#ba68c8', '#eeeeee', '#4db6ac', '#f48fb1'], wall: [236, 230, 242], band: [130, 90, 170], fl: ['carpet', '#b8a9cb'], acc: '#6b3fa0' },
+  pizza: { back: '#f2e0c8', lip: '#9a5a2a', it: [['pzbox', 4], ['bottle', 3], ['sauce', 3], ['bag', 2]], cols: ['#d35400', '#c0392b', '#27ae60', '#f1c40f', '#2e86de', '#8d6e63'], wall: [244, 218, 186], band: [190, 70, 30], fl: ['tile', '#c9553a', '#e8d2a8'], acc: '#d35400' },
+  sport: { back: '#e3edf2', lip: '#aab9c2', it: [['shoe', 4], ['sball', 3], ['dumb', 2], ['fold', 3], ['prot', 3], ['capw', 1]], cols: ['#e53935', '#1e88e5', '#43a047', '#fb8c00', '#212121', '#8e24aa', '#fdd835'], wall: [222, 236, 242], band: [14, 110, 140], fl: ['rubber', '#4a5560'], acc: '#0e6e8c' },
+  toy: { back: '#fff1cf', lip: '#e0b060', it: [['bear', 3], ['tbox', 4], ['ball', 3], ['blocks', 3], ['robot', 2], ['puzzle', 2]], cols: ['#f44336', '#2196f3', '#ffeb3b', '#4caf50', '#ff9800', '#e91e63', '#9c27b0'], wall: [250, 236, 200], band: [220, 70, 120], fl: ['tile', '#f2c867', '#f0a050'], acc: '#c2185b' },
+  ice: { back: '#dcecf5', lip: '#9fc4dc', it: [['tub', 6], ['icecone', 2], ['popsic', 3]], cols: ['#f48fb1', '#fff3a8', '#8ed1f5', '#b9e8a8', '#d7a8f0', '#f5b27a', '#8d5b3a'], wall: [220, 238, 248], band: [33, 133, 197], fl: ['tile', '#dfeef6', '#bcd8e8'], acc: '#2185c5' },
+  auto: { back: '#cfd2d6', lip: '#555b64', it: [['canist', 4], ['oil', 4], ['fresh', 2], ['wiper', 2], ['tireb', 1]], cols: ['#d9362b', '#2e86de', '#f1c40f', '#27ae60', '#2b2f36', '#e67e22'], wall: [208, 212, 218], band: [48, 52, 60], fl: ['conc', '#6e737c'], acc: '#30343c' },
+  beauty: { back: '#f6e7e3', lip: '#d8b0a8', it: [['shamp', 4], ['cream', 3], ['lipst', 3], ['nail', 3], ['tube', 2]], cols: ['#f48fb1', '#ce93d8', '#80cbc4', '#ffe082', '#ffffff', '#c62828'], wall: [246, 228, 224], band: [122, 45, 45], fl: ['tile', '#f1e3df', '#d9c3bd'], acc: '#7a2d2d' },
+  pet: { back: '#e6efd8', lip: '#9ab07a', it: [['pbag', 4], ['can', 3], ['bone', 3], ['jar', 2], ['litter', 2]], cols: ['#d9362b', '#2e86de', '#27ae60', '#f1c40f', '#e67e22', '#8e44ad'], wall: [232, 240, 214], band: [63, 125, 44], fl: ['wood', '#b49a6a'], acc: '#3f7d2c' },
+  /* холодильні вітрини */
+  cdrink: { back: '#dcefff', lip: '#9fbed8', cold: 1, it: [['bottle', 5], ['can', 4], ['carton', 3]], cols: ['#d9362b', '#2e86de', '#27ae60', '#f1c40f', '#e67e22', '#8e44ad', '#ecf0f1'] },
+  cdairy: { back: '#e6f3ff', lip: '#a9c4da', cold: 1, it: [['carton', 5], ['yog', 5], ['bottle', 2], ['cheese', 3]], cols: ['#2e86de', '#e91e63', '#27ae60', '#f1c40f', '#ecf0f1', '#8e44ad'] },
+  cice: { back: '#d3ecf8', lip: '#92bcd4', cold: 1, it: [['tub', 6], ['popsic', 3], ['icecone', 1]], cols: ['#f48fb1', '#fff3a8', '#8ed1f5', '#b9e8a8', '#d7a8f0', '#f5b27a'] },
+  ccake: { back: '#f8efe2', lip: '#c9b79a', cold: 1, it: [['cake', 6], ['croiss', 2], ['bun', 2]], cols: ['#e8b46a'] },
+  cpiz: { back: '#f8efe2', lip: '#c9b79a', cold: 1, it: [['pizza', 5], ['pslice', 3], ['pzbox', 1]], cols: ['#c0392b'] },
+  cflow: { back: '#e4f1ea', lip: '#a9c5b4', cold: 1, it: [['bouq', 8]], cols: ['#e91e63', '#ffeb3b', '#ff7043', '#ba68c8', '#f48fb1', '#ffffff'] }
+};
+const shPickW = (it, r) => { let s = 0; for (const a of it) s += a[1]; let k = r() * s; for (const a of it) { k -= a[1]; if (k <= 0) return a[0]; } return it[0][0]; };
+const SHBOOKC = ['#8e2d2d', '#2d5d8e', '#2d8e5a', '#c9a227', '#5a2d8e', '#333', '#b5651d'];
+
+/* один ярус полиці: задній ряд (темніший), передній ряд, цінники */
+function shTier(q, r, y0, H, W) {
+  const b = y0 + H - 16, g = X.createLinearGradient(0, y0, 0, y0 + H);
+  g.addColorStop(0, shSh(q.back, .8)); g.addColorStop(1, shSh(q.back, 1.04)); X.fillStyle = g; X.fillRect(0, y0, W, H);
+  if (q.cold) { const gl = X.createLinearGradient(0, y0, 0, y0 + 46); gl.addColorStop(0, 'rgba(255,255,255,.7)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); X.fillStyle = gl; X.fillRect(0, y0, W, 46); }
+  const tags = [];
+  let x = 8 + shI(r, 0, 14);
+  while (x < W - 30) {
+    if (r() < .05) { x += shI(r, 20, 44); continue; }
+    const pn = shPickW(q.it, r), c = q.cols[shI(r, 0, q.cols.length)], n = shI(r, 2, 5), sd = shI(r, 1, 1e6), x0 = x;
+    let xx = x;
+    for (let k = 0; k < n && xx < W - 40; k++) xx += shP[pn](xx + 5, b - 12, shRnd(sd), c);
+    X.fillStyle = 'rgba(15,10,6,.45)'; X.fillRect(x0, b - 116, xx - x0 + 10, 108);
+    xx = x; for (let k = 0; k < n && xx < W - 40; k++) xx += shP[pn](xx, b, shRnd(sd), c);
+    tags.push((x0 + xx) / 2); x = xx + shI(r, 3, 9);
+  }
+  X.fillStyle = q.lip; X.fillRect(0, b, W, 16);
+  X.fillStyle = 'rgba(255,255,255,.35)'; X.fillRect(0, b, W, 2); X.fillStyle = 'rgba(0,0,0,.25)'; X.fillRect(0, b + 14, W, 2);
+  for (const tx of tags) { const t0 = tx - 13; X.fillStyle = r() < .3 ? '#ffe14a' : '#fff'; X.fillRect(t0, b + 3, 26, 10); X.fillStyle = '#222'; X.fillRect(t0 + 3, b + 5, 12, 2); X.fillRect(t0 + 3, b + 9, 8, 2); if (r() < .25) { X.fillStyle = '#d62828'; X.fillRect(t0 + 18, b + 4, 7, 8); } }
+  const sg = X.createLinearGradient(0, y0, 0, y0 + 28); sg.addColorStop(0, 'rgba(0,0,0,.5)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); X.fillStyle = sg; X.fillRect(0, y0, W, 28);
+}
+/* панель товару: 1024 px = 3 м; один ярус = 128 px = 37,5 см */
+const shGoods = (vk, seed, tiers) => tex('shg_' + vk + seed + 't' + tiers, 1024, 128 * tiers, () => {
+  const q = SHV[vk], r = shRnd(seed * 131 + vk.charCodeAt(0) * 7 + vk.length * 17);
+  for (let t = 0; t < tiers; t++) shTier(q, r, t * 128, 128, 1024);
+});
+
+/* ---------- підлога ---------- */
+const shFloor = v => {
+  const [k, c1, c2] = SHV[v].fl;
+  return tex('shfl_' + k + c1 + (c2 || ''), 256, 256, () => {
+    const r = shRnd(11);
+    if (k === 'tile') {
+      for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { X.fillStyle = (a + b) & 1 ? c2 : c1; X.fillRect(a * 128, b * 128, 128, 128); const g = X.createLinearGradient(a * 128, b * 128, a * 128 + 128, b * 128 + 128); g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.08)'); X.fillStyle = g; X.fillRect(a * 128, b * 128, 128, 128); }
+      X.fillStyle = 'rgba(40,36,30,.32)'; for (const p of [0, 128]) { X.fillRect(p - 1, 0, 3, 256); X.fillRect(0, p - 1, 256, 3); } X.fillRect(253, 0, 3, 256); X.fillRect(0, 253, 256, 3);
+    } else if (k === 'wood') {
+      const ph = 256 / 6;
+      for (let p = 0; p < 6; p++) {
+        const y = p * ph, off = r() * 200; let x = -off;
+        while (x < 256) { const w = 110 + r() * 90; X.fillStyle = shSh(c1, .86 + r() * .26); X.fillRect(x, y, w, ph); X.fillStyle = 'rgba(60,35,15,.12)'; for (let g = 0; g < 4; g++) X.fillRect(x, y + 4 + r() * (ph - 8), w, 1); X.fillStyle = 'rgba(40,24,10,.5)'; X.fillRect(x, y, 2, ph); x += w; }
+        X.fillStyle = 'rgba(40,24,10,.4)'; X.fillRect(0, y, 256, 2);
+      }
+    } else if (k === 'conc') {
+      X.fillStyle = c1; X.fillRect(0, 0, 256, 256); for (let i = 0; i < 900; i++) { X.fillStyle = r() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.08)'; X.fillRect(r() * 256, r() * 256, 2, 2); }
+      X.fillStyle = 'rgba(0,0,0,.28)'; X.fillRect(0, 0, 256, 3); X.fillRect(0, 0, 3, 256); X.fillStyle = 'rgba(255,255,255,.1)'; X.fillRect(3, 3, 253, 2);
+    } else if (k === 'carpet') {
+      X.fillStyle = c1; X.fillRect(0, 0, 256, 256); for (let i = 0; i < 2200; i++) { X.fillStyle = r() < .5 ? 'rgba(255,255,255,.1)' : 'rgba(60,40,90,.1)'; X.fillRect(r() * 256, r() * 256, 2, 2); }
+      X.strokeStyle = 'rgba(255,255,255,.14)'; X.lineWidth = 6; X.strokeRect(20, 20, 216, 216); X.lineWidth = 2; X.strokeRect(36, 36, 184, 184);
+    } else {
+      X.fillStyle = c1; X.fillRect(0, 0, 256, 256); X.strokeStyle = 'rgba(255,255,255,.09)'; X.lineWidth = 3; for (let i = -256; i < 512; i += 32) { X.beginPath(); X.moveTo(i, 0); X.lineTo(i + 256, 256); X.stroke(); X.beginPath(); X.moveTo(i + 256, 0); X.lineTo(i, 256); X.stroke(); }
+      for (let i = 0; i < 600; i++) { X.fillStyle = 'rgba(0,0,0,.1)'; X.fillRect(r() * 256, r() * 256, 2, 2); }
     }
+  }, true);
+};
+
+/* ---------- різні картинки: одяг на вішалках, букети, акваріум, дзеркало, постери, меню ---------- */
+const shGarm = seed => tex('shgarm' + seed, 512, 256, () => {
+  const r = shRnd(seed * 17 + 5), cs = ['#e57373', '#64b5f6', '#81c784', '#ffd54f', '#ba68c8', '#eeeeee', '#4db6ac', '#f48fb1', '#3a5f98', '#212121', '#ff8a65'];
+  X.fillStyle = '#c9ccd2'; X.fillRect(0, 22, 512, 4);
+  for (let k = 0; k < 13; k++) {
+    const x = 20 + k * 38, c = cs[shI(r, 0, cs.length)], t = shI(r, 0, 4), h = shI(r, 130, 190);
+    X.strokeStyle = '#8a8e96'; X.lineWidth = 2; X.beginPath(); X.moveTo(x, 22); X.lineTo(x, 32); X.lineTo(x - 15, 44); X.lineTo(x + 15, 44); X.lineTo(x, 32); X.stroke();
+    const g = X.createLinearGradient(x - 18, 0, x + 18, 0); g.addColorStop(0, shSh(c, 1.15)); g.addColorStop(1, shSh(c, .7)); X.fillStyle = g;
+    if (t === 0) { X.fillRect(x - 15, 44, 30, h * .7); X.fillRect(x - 28, 44, 14, 46); X.fillRect(x + 14, 44, 14, 46); X.fillStyle = 'rgba(255,255,255,.7)'; X.fillRect(x - 5, 44, 10, 8); }
+    else if (t === 1) { X.beginPath(); X.moveTo(x - 12, 44); X.lineTo(x + 12, 44); X.lineTo(x + 26, 44 + h); X.lineTo(x - 26, 44 + h); X.fill(); X.fillStyle = 'rgba(0,0,0,.22)'; X.fillRect(x - 12, 44 + h * .25, 24, 4); }
+    else if (t === 2) { X.fillRect(x - 17, 44, 34, h * .8); X.fillRect(x - 31, 44, 14, h * .55); X.fillRect(x + 17, 44, 14, h * .55); X.fillStyle = 'rgba(0,0,0,.3)'; X.fillRect(x - 1, 44, 2, h * .8); shDot(x - 5, 44 + h * .3, 2, '#ddd'); shDot(x - 5, 44 + h * .45, 2, '#ddd'); }
+    else { X.fillStyle = '#3a5f98'; X.fillRect(x - 14, 44, 13, h * .85); X.fillRect(x + 1, 44, 13, h * .85); X.fillStyle = '#2d4d80'; X.fillRect(x - 14, 44, 28, 10); X.fillStyle = 'rgba(255,200,120,.7)'; X.fillRect(x - 12, 56, 8, 2); }
   }
 });
-const shFridgeTex = () => tex('sh_fridge', 128, 128, () => { X.fillStyle = '#cfe9f5'; X.fillRect(0, 0, 128, 128); const c = ['#d9362b', '#2e86de', '#f1c40f', '#27ae60', '#e67e22']; for (let r = 0; r < 4; r++) for (let k = 0; k < 8; k++) { X.fillStyle = c[(r * 3 + k) % 5]; X.fillRect(6 + k * 15, 8 + r * 30, 9, 22); } X.fillStyle = 'rgba(255,255,255,.3)'; X.fillRect(0, 0, 18, 128); });
-const shWinTex = nt => tex('sh_win' + nt, 128, 128, () => { const g = X.createLinearGradient(0, 0, 0, 128); if (nt) { g.addColorStop(0, '#0b1230'); g.addColorStop(1, '#2b2c44'); } else { g.addColorStop(0, '#9fd3f5'); g.addColorStop(1, '#e6f3d8'); } X.fillStyle = g; X.fillRect(0, 0, 128, 128); if (nt) { X.fillStyle = '#ffd98a'; for (let k = 0; k < 7; k++) X.fillRect(10 + k * 17, 70 + (k * 13) % 40, 4, 4); } X.strokeStyle = '#eee'; X.lineWidth = 6; X.strokeRect(3, 3, 122, 122); X.beginPath(); X.moveTo(64, 0); X.lineTo(64, 128); X.stroke(); });
+const shBouqTex = i => tex('shbq' + i, 256, 256, () => {
+  const r = shRnd(i * 31 + 3), pal = [['#e53935', '#c62828', '#ef5350'], ['#fdd835', '#ffb300', '#fff59d'], ['#f48fb1', '#ec407a', '#f8bbd0'], ['#ffffff', '#e1bee7', '#ce93d8']][i % 4];
+  X.strokeStyle = '#3f8f3f'; X.lineWidth = 4; for (let k = 0; k < 9; k++) { const tx = 40 + k * 22, ty = 30 + (k % 3) * 22 + r() * 16; X.beginPath(); X.moveTo(128, 236); X.quadraticCurveTo(110 + k * 4, 150, tx, ty); X.stroke(); }
+  X.fillStyle = '#3f8f3f'; for (let k = 0; k < 6; k++) { X.beginPath(); X.ellipse(70 + k * 24, 150 + (k % 2) * 20, 5, 16, (k - 3) * .4, 0, 7); X.fill(); }
+  for (let k = 0; k < 9; k++) { const tx = 40 + k * 22, ty = 30 + (k % 3) * 22 + r() * 16, c = pal[k % 3]; for (let p = 0; p < 6; p++) { const a = p * 1.047; shDot(tx + Math.cos(a) * 8, ty + Math.sin(a) * 8, 8, c); } shDot(tx, ty, 6, k % 2 ? '#ffd54f' : shSh(c, .7)); }
+  X.fillStyle = '#d9b98a'; X.beginPath(); X.moveTo(70, 160); X.lineTo(186, 160); X.lineTo(150, 256); X.lineTo(106, 256); X.fill(); X.fillStyle = 'rgba(255,255,255,.35)'; X.fillRect(80, 170, 6, 70); X.fillStyle = '#c63d73'; X.fillRect(100, 200, 56, 8);
+});
+const shTankTex = () => tex('shtank', 512, 256, () => {
+  const g = X.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#6fd0ef'); g.addColorStop(1, '#1b6fa8'); X.fillStyle = g; X.fillRect(0, 0, 512, 256);
+  X.fillStyle = 'rgba(255,255,255,.15)'; for (let k = 0; k < 4; k++) { X.beginPath(); X.moveTo(60 + k * 120, 0); X.lineTo(100 + k * 120, 0); X.lineTo(60 + k * 120 + 60, 256); X.lineTo(k * 120 + 20, 256); X.fill(); }
+  X.fillStyle = '#d9c590'; X.fillRect(0, 226, 512, 30);
+  const r = shRnd(9); X.strokeStyle = '#2f8f4a'; X.lineWidth = 5; for (let k = 0; k < 9; k++) { const x = 20 + k * 58 + r() * 14; X.beginPath(); X.moveTo(x, 232); X.bezierCurveTo(x - 14, 190, x + 14, 160, x, 120 + r() * 40); X.stroke(); }
+  const fc = ['#ff7043', '#ffd54f', '#ec407a', '#ffffff', '#ff9800'];
+  for (let k = 0; k < 8; k++) { const x = 30 + r() * 450, y = 40 + r() * 140, c = fc[k % 5], d = r() < .5 ? 1 : -1; shEll(x, y, 22, 11, c); X.fillStyle = c; X.beginPath(); X.moveTo(x - d * 20, y); X.lineTo(x - d * 36, y - 12); X.lineTo(x - d * 36, y + 12); X.fill(); shDot(x + d * 12, y - 2, 2.5, '#111'); X.fillStyle = 'rgba(255,255,255,.35)'; X.fillRect(x - 8, y - 6, 14, 3); }
+  for (let k = 0; k < 14; k++) { X.strokeStyle = 'rgba(255,255,255,.6)'; X.lineWidth = 1.5; X.beginPath(); X.arc(r() * 512, r() * 220, 2 + r() * 4, 0, 7); X.stroke(); }
+});
+const shMirrorTex = () => tex('shmirror', 128, 256, () => {
+  const g = X.createLinearGradient(0, 0, 128, 256); g.addColorStop(0, '#dff0f8'); g.addColorStop(.5, '#f7fcff'); g.addColorStop(1, '#bcd8e6'); X.fillStyle = g; X.fillRect(0, 0, 128, 256);
+  X.fillStyle = 'rgba(255,255,255,.55)'; X.beginPath(); X.moveTo(20, 0); X.lineTo(60, 0); X.lineTo(10, 256); X.lineTo(-30, 256); X.fill(); X.fillRect(80, 0, 10, 256);
+  X.strokeStyle = '#b08a4a'; X.lineWidth = 10; X.strokeRect(5, 5, 118, 246); X.strokeStyle = '#e0c27a'; X.lineWidth = 2; X.strokeRect(11, 11, 106, 234);
+});
+const SHPOS = { bread: ['🥖', 'СВІЖИЙ ХЛІБ', '#f2c27a', '#d9822b'], pharm: ['💊', 'ЗДОРОВ’Я', '#9fe0c4', '#2e9d8f'], cafe: ['☕', 'КАВА З СОБОЮ', '#c9a37a', '#6b4a32'], groc: ['🧀', 'АКЦІЯ −30%', '#ff9a8a', '#c0392b'], flow: ['🌷', 'СВІЖІ КВІТИ', '#f7a8d0', '#b03a80'], book: ['📖', 'НОВИНКИ', '#9bb4e8', '#2e4a8a'], tech: ['📱', 'ГАРАНТІЯ 1 РІК', '#8fa3bf', '#1f2a36'], cloth: ['👗', 'НОВА КОЛЕКЦІЯ', '#c9a9ee', '#6b3fa0'], pizza: ['🍕', 'ПІЦА ЗА 10 ХВ', '#ffb27a', '#d35400'], sport: ['⚽', 'ГРАЙ АКТИВНО', '#7fd0e8', '#0e6e8c'], toy: ['🧸', 'ДЛЯ ДІТЕЙ', '#ffb0cf', '#c2185b'], ice: ['🍦', 'МОРОЗИВО', '#a8d8f5', '#2185c5'], auto: ['🛞', 'ШИНИ Й МАСЛО', '#9aa3ad', '#30343c'], beauty: ['💇', 'СТРИЖКА + УКЛАДКА', '#e8a8a8', '#7a2d2d'], pet: ['🐶', 'ДЛЯ УЛЮБЛЕНЦІВ', '#b8dc8a', '#3f7d2c'] };
+const shPoster = v => tex('shpos_' + v, 256, 256, () => {
+  const [em, cap, c1, c2] = SHPOS[v], g = X.createLinearGradient(0, 0, 256, 256); g.addColorStop(0, c1); g.addColorStop(1, c2); X.fillStyle = g; X.fillRect(0, 0, 256, 256);
+  X.strokeStyle = '#fff'; X.lineWidth = 8; X.strokeRect(8, 8, 240, 240); X.font = '110px sans-serif'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(em, 128, 105);
+  X.fillStyle = 'rgba(0,0,0,.35)'; X.fillRect(16, 178, 224, 58); fitTxt(cap, 128, 207, 30, '#fff', 206);
+});
+const SHMENU = { cafe: ['☕ МЕНЮ', [['Еспресо', 35], ['Капучино', 55], ['Лате', 60], ['Чай', 30], ['Еклер', 40], ['Круасан', 45]]], pizza: ['🍕 МЕНЮ', [['Маргарита', 120], ['Пепероні', 150], ['4 сири', 160], ['Гавайська', 140], ['Кола 0,5', 35], ['Соус', 15]]], ice: ['🍦 СМАКИ', [['Ванільне', 25], ['Шоколадне', 25], ['Лохина', 30], ['Ріжок', 40], ['Ескімо', 35], ['Шейк', 70]]], bread: ['🥖 ВИПІЧКА', [['Батон', 28], ['Багет', 32], ['Круасан', 38], ['Булочка', 22], ['Пиріжок', 20], ['Торт, скибка', 55]]] };
+const shMenuTex = v => tex('shmenu_' + v, 512, 512, () => {
+  const [t, it] = SHMENU[v] || SHMENU.cafe; X.fillStyle = '#26332b'; X.fillRect(0, 0, 512, 512); X.strokeStyle = '#b08a4a'; X.lineWidth = 14; X.strokeRect(7, 7, 498, 498);
+  X.strokeStyle = 'rgba(255,255,255,.12)'; X.lineWidth = 2; X.strokeRect(24, 24, 464, 464); fitTxt(t, 256, 64, 56, '#f6f1d8', 400);
+  X.fillStyle = 'rgba(246,241,216,.6)'; X.fillRect(60, 104, 392, 3);
+  for (let k = 0; k < it.length; k++) { const y = 150 + k * 52; X.font = 'bold 34px sans-serif'; X.textBaseline = 'middle'; X.textAlign = 'left'; X.fillStyle = '#f6f1d8'; X.fillText(it[k][0], 60, y); X.textAlign = 'right'; X.fillStyle = '#ffd54f'; X.fillText(it[k][1] + '₴', 452, y); X.fillStyle = 'rgba(246,241,216,.2)'; X.fillRect(60, y + 25, 392, 2); }
+});
+const shWood = () => tex('shwood', 64, 64, () => { const r = shRnd(4); X.fillStyle = '#8a5a34'; X.fillRect(0, 0, 64, 64); for (let k = 0; k < 8; k++) { X.fillStyle = 'rgba(40,20,8,' + (.08 + r() * .1) + ')'; X.fillRect(0, k * 8 + r() * 4, 64, 2); } X.fillStyle = 'rgba(0,0,0,.25)'; X.fillRect(0, 62, 64, 2); }, true);
+
+/* ---------- додаткові текстури ---------- */
+const shFruitTex = i => tex('shfruit' + i, 128, 128, () => {
+  const r = shRnd(i * 13 + 2); X.fillStyle = '#6b4a2a'; X.fillRect(0, 0, 128, 128);
+  const pal = [['#d32f2f', '#e53935', '#43a047'], ['#fb8c00', '#ff9800', '#f9a825'], ['#e53935', '#fdd835', '#ef6c00']][i % 3];
+  for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) { const x = 13 + a * 25 + (b % 2) * 6, y = 13 + b * 25, c = pal[shI(r, 0, 3)], g = X.createRadialGradient(x - 4, y - 4, 2, x, y, 13); g.addColorStop(0, shSh(c, 1.35)); g.addColorStop(1, shSh(c, .7)); X.fillStyle = g; X.beginPath(); X.arc(x, y, 12, 0, 7); X.fill(); X.fillStyle = '#3f6b2a'; X.fillRect(x - 1, y - 14, 2, 4); }
+});
+const shBakeTex = i => tex('shbake' + i, 256, 256, () => {
+  const r = shRnd(i * 7 + 1); X.save(); X.scale(2, 2);
+  for (let k = 0; k < 5; k++) { X.save(); X.translate(k * 4 - 6, (k % 2) * 6); X.rotate((k - 2) * .05); shP.baguette(14 + k * 22, 128, shRnd(i * 9 + k)); X.restore(); }
+  X.restore();
+});
+const shOvenTex = () => tex('shoven', 128, 128, () => {
+  const g = X.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#ffcf70'); g.addColorStop(1, '#e8641a'); X.fillStyle = g; X.fillRect(0, 0, 128, 128);
+  X.fillStyle = 'rgba(40,20,10,.7)'; for (let k = 0; k < 3; k++) X.fillRect(0, 30 + k * 34, 128, 4);
+  for (let k = 0; k < 3; k++) for (let m = 0; m < 3; m++) shEll(22 + m * 42, 28 + k * 34, 14, 8, '#b5651d');
+  X.strokeStyle = '#2a2a2e'; X.lineWidth = 8; X.strokeRect(0, 0, 128, 128);
+});
+const shCurtTex = () => tex('shcurt', 128, 256, () => { const g = X.createLinearGradient(0, 0, 128, 0); for (let k = 0; k <= 8; k++) g.addColorStop(k / 8, k % 2 ? '#8e6bb8' : '#b79ad6'); X.fillStyle = g; X.fillRect(0, 0, 128, 256); X.fillStyle = 'rgba(255,255,255,.3)'; X.fillRect(0, 0, 128, 6); });
+
+/* ---------- геометрія: усе в координатах кімнати 8 × 12 м ---------- */
+const shB = (x0, y0, x1, y1, z0, z1, rgb, o) => box(shpOff + (x0 + x1) / 2, shpOff + (y0 + y1) / 2, 0, x1 - x0, y1 - y0, z0, z1, rgb, o || { lit: .72 });
+const shF = (x, y, z, w, h, nx, ny, t, lit) => decal(shpOff + x + nx * .02, shpOff + y + ny * .02, z, w, h, nx, ny, t, { lit: lit || .8 });
+const shQ = (z, rgb, o, x0, y0, x1, y1, uv) => poly([[shpOff + x0, shpOff + y0, z], [shpOff + x1, shpOff + y0, z], [shpOff + x1, shpOff + y1, z], [shpOff + x0, shpOff + y1, z]], rgb, uv ? Object.assign({ uv }, o) : o);
+const shCy = (x, y, r, z0, z1, rgb, n, o) => cyl(shpOff + x, shpOff + y, r, z0, z1, rgb, n || 8, o || { lit: .72 });
+const shCone = (x, y, r, z0, z1, rgb, n, o) => { n = n || 8; for (let k = 0; k < n; k++) { const a = k * TAU / n, b = (k + 1) * TAU / n; poly([[shpOff + x + Math.sin(a) * r, shpOff + y + Math.cos(a) * r, z0], [shpOff + x + Math.sin(b) * r, shpOff + y + Math.cos(b) * r, z0], [shpOff + x, shpOff + y, z1]], mul(rgb, .8 + .2 * Math.cos((a + b) / 2 - .6)), o || { lit: .72 }); } };
+/* лінія передньої грані прямокутника r, що дивиться в (nx,ny); off — відступ усередину */
+const shFace = (r, nx, ny, off) => nx < 0 ? { x: r[0] + off, y: (r[1] + r[3]) / 2, L: r[3] - r[1] } : nx > 0 ? { x: r[2] - off, y: (r[1] + r[3]) / 2, L: r[3] - r[1] } : ny < 0 ? { x: (r[0] + r[2]) / 2, y: r[1] + off, L: r[2] - r[0] } : { x: (r[0] + r[2]) / 2, y: r[3] - off, L: r[2] - r[0] };
+/* прямокутник у «локальних» координатах: u — вздовж грані, w — вглиб від передньої грані */
+const shLoc = (r, nx, ny, u0, u1, w0, w1) => nx < 0 ? [r[0] + w0, r[1] + u0, r[0] + w1, r[1] + u1] : nx > 0 ? [r[2] - w1, r[1] + u0, r[2] - w0, r[1] + u1] : ny < 0 ? [r[0] + u0, r[1] + w0, r[0] + u1, r[1] + w1] : [r[0] + u0, r[3] - w1, r[0] + u1, r[3] - w0];
+const shLB = (r, nx, ny, u0, u1, w0, w1, z0, z1, rgb, o) => { const q = shLoc(r, nx, ny, u0, u1, w0, w1); shB(q[0], q[1], q[2], q[3], z0, z1, rgb, o); };
+const shPane = (r, nx, ny, off, z0, z1, rgb, a) => { const f = shFace(r, nx, ny, off), hx = nx ? 0 : f.L / 2, hy = nx ? f.L / 2 : 0; poly([[shpOff + f.x - hx, shpOff + f.y - hy, z0], [shpOff + f.x + hx, shpOff + f.y + hy, z0], [shpOff + f.x + hx, shpOff + f.y + hy, z1], [shpOff + f.x - hx, shpOff + f.y - hy, z1]], rgb || [255, 255, 255], { a: a || .12, lit: .9 }); };
+const shAcc = v => mulC(SHV[v].acc);
+
+/* секція полиць: грань з товаром дивиться в (nx,ny); t ярусів по 37,5 см; дошки виступають над товаром */
+function shUnit(r, nx, ny, v, seed, t, z0, o) {
+  o = o || {}; const H = .375, f = shFace(r, nx, ny, o.inset === undefined ? .09 : o.inset), lw = Math.min(t, 4);
+  for (let k = 0; k <= t; k++) shB(r[0], r[1], r[2], r[3], z0 + k * H - .02, z0 + k * H + .02, o.board || [216, 210, 198], { lit: .8 });
+  shF(f.x, f.y, z0 + .02, f.L, H * lw - .02, nx, ny, shGoods(v, seed, lw), .88);
+  if (t > 4) shF(f.x, f.y, z0 + 4 * H + .02, f.L, H * (t - 4) - .02, nx, ny, shGoods(v, seed + 40, t - 4), .88);
+}
+/* двосторонній стелаж посеред залу */
+function shGond(f) {
+  const [x0, y0, x1, y1] = f.r, xm = (x0 + x1) / 2, ym = (y0 + y1) / 2, t = f.tt || 4, top = .15 + t * .375, ac = f.ac ? mulC(f.ac) : shAcc(f.v);
+  shB(x0 + .03, y0 + .02, x1 - .03, y1 - .02, 0, .15, [84, 88, 98]);
+  shB(xm - .03, y0 + .05, xm + .03, y1 - .05, .15, top, [176, 180, 188]);
+  shUnit([x0, y0 + .05, xm, y1 - .05], -1, 0, f.v, f.s, t, .15);
+  shUnit([xm, y0 + .05, x1, y1 - .05], 1, 0, f.v, f.s + 1, t, .15);
+  for (const y of [y0, y1 - .05]) shB(x0, y, x1, y + .05, 0, top + .06, [232, 230, 224]);
+  shB(x0 - .02, y0, x1 + .02, y1, top + .02, top + .09, ac);
+  if (f.sign) { const bg = f.sgbg || SHV[f.v].acc, tx = board('gs_' + f.sign + bg, f.sign, bg, 512, 96); shB(xm - .025, ym - .75, xm + .025, ym + .75, top + .09, top + .37, mulC(bg), { lit: .8 }); shF(xm - .025, ym, top + .09, 1.5, .28, -1, 0, tx, .95); shF(xm + .025, ym, top + .09, 1.5, .28, 1, 0, tx, .95); }
+  /* акційна табличка на торці */
+  const sp = board('gp_' + f.v, 'АКЦІЯ', '#d62828', 256, 96); shF(xm, y0, top - .45, .5, .19, 0, -1, sp, .95);
+}
+/* стелаж уздовж стіни: 6 ярусів (до 2,4 м) або 4 */
+function shWall(f) {
+  const r = f.r, [nx, ny] = f.n, t = f.tt || 6, top = .15 + t * .375, ac = shAcc(f.v);
+  shLB(r, nx, ny, 0, nx ? r[3] - r[1] : r[2] - r[0], 0, nx ? r[2] - r[0] : r[3] - r[1], 0, .15, [84, 88, 98]);
+  shUnit(r, nx, ny, f.v, f.s, t, .15);
+  const L = nx ? r[3] - r[1] : r[2] - r[0];
+  shLB(r, nx, ny, 0, L, 0, nx ? r[2] - r[0] : r[3] - r[1], top + .02, top + .09, ac);
+  for (const u of [0, L - .04]) shLB(r, nx, ny, u, u + .04, 0, nx ? r[2] - r[0] : r[3] - r[1], .15, top, [228, 226, 220]);
+}
+/* холодильна вітрина зі скляними дверима, що світиться */
+function shCold(f) {
+  const r = f.r, [nx, ny] = f.n, v = f.v, z0 = .22, H = .375, top = z0 + 4 * H, L = nx ? r[3] - r[1] : r[2] - r[0], D = nx ? r[2] - r[0] : r[3] - r[1], fc = shFace(r, nx, ny, .12);
+  shLB(r, nx, ny, 0, L, 0, D, 0, z0, [64, 70, 80]);
+  shLB(r, nx, ny, 0, L, D - .05, D, z0, top + .4, [232, 238, 242]);
+  for (const u of [0, L - .05]) shLB(r, nx, ny, u, u + .05, 0, D, z0, top, [226, 232, 238]);
+  shLB(r, nx, ny, 0, L, 0, D, top, top + .4, mulC(f.bg || SHV.cdrink.acc || '#1b5fd0'), { lit: .9 });
+  const hd = board('ch_' + (f.sign || v) + (f.bg || ''), f.sign || '❄ ХОЛОДНЕ', f.bg || '#1b5fd0', 1024, 128), fh = shFace(r, nx, ny, -.001);
+  shF(fh.x, fh.y, top + .01, L, .38, nx, ny, hd, 1);
+  for (let k = 0; k <= 4; k++) shLB(r, nx, ny, .05, L - .05, .1, D - .06, z0 + k * H - .012, z0 + k * H + .012, [214, 232, 244], { lit: .95 });
+  shLB(r, nx, ny, .05, L - .05, .08, D - .05, top - .03, top, [255, 255, 255], { lit: 1 });
+  shF(fc.x, fc.y, z0 + .01, L - .1, 4 * H - .02, nx, ny, shGoods(v, f.s, 4), 1);
+  shPane(r, nx, ny, .02, z0, top, [210, 235, 255], .11);
+  const nd = Math.max(2, Math.round(L / .75));
+  for (let k = 0; k <= nd; k++) { const u = k * L / nd; shLB(r, nx, ny, Math.max(0, u - .025), Math.min(L, u + .025), 0, .07, z0, top, [196, 202, 210]); if (k < nd) shLB(r, nx, ny, u + L / nd - .12, u + L / nd - .09, 0, .08, z0 + .55, z0 + 1.2, [46, 50, 58]); }
+  lamp3(shpOff + fc.x - nx * .3, shpOff + fc.y - ny * .3, 1.6, 1.8, [200, 230, 255], .22);
+}
+/* прилавок: k — 'check' (каса із стрічкою), 'glass' (вітрина з випічкою), 'bar' (кава), 'plain' */
+function shCounter(f) {
+  const [x0, y0, x1, y1] = f.r, v = f.v, k = f.k || 'plain', wd = f.wood || [150, 100, 64], cx = (x0 + x1) / 2, w = x1 - x0, ac = shAcc(v);
+  shB(x0, y0, x1, y1, 0, .96, wd); shB(x0 - .05, y0 - .05, x1 + .05, y1 + .05, .96, 1.02, f.top || [238, 234, 226]);
+  shB(x0 + .03, y0 - .01, x1 - .03, y0 + .02, .05, .1, [50, 36, 26]);
+  shF(cx, y0 - .01, .3, Math.min(w - .3, 1.8), .38, 0, -1, board('cf_' + v, SHPOS[v][0] + ' ' + SHPOS[v][1], SHV[v].acc, 512, 96), .85);
+  if (k === 'glass' || k === 'bar') {
+    const vk = f.cv || 'ccake', sw = w - .9, sx0 = x0 + .15, sx1 = sx0 + sw;
+    shB(sx0, y0 + .05, sx1, y1 - .05, 1.02, 1.08, [200, 206, 212]);
+    shB(sx0, y1 - .12, sx1, y1 - .05, 1.08, 1.8, [226, 230, 234]);
+    shF((sx0 + sx1) / 2, y0 + .17, 1.09, sw, .72, 0, -1, shGoods(vk, f.s || 3, 2), 1);
+    shB(sx0, y0 + .05, sx1, y0 + .12, 1.08, 1.12, [210, 216, 222]); shB(sx0, y0 + .08, sx1, y1 - .08, 1.8, 1.84, [236, 240, 244]);
+    for (const x of [sx0, sx1 - .03]) shB(x, y0 + .05, x + .03, y0 + .08, 1.08, 1.8, [196, 202, 210]);
+    shPane([sx0, y0, sx1, y1], 0, -1, .05, 1.08, 1.8, [210, 235, 255], .15);
+    for (const s of [[sx0, 1], [sx1, -1]]) shPane([s[0] - .01, y0, s[0] + .01, y1], s[1] < 0 ? 1 : -1, 0, .0, 1.08, 1.8, [210, 235, 255], .12);
+    shB(sx0, y0 + .08, sx1, y0 + .11, 1.76, 1.8, [255, 250, 230], { lit: 1 });
+  }
+  if (k === 'bar') { const mx = x1 - .6; shB(mx - .3, y0 + .5, mx + .3, y0 + .95, 1.02, 1.6, [34, 36, 42]); shB(mx - .26, y0 + .42, mx + .26, y0 + .5, 1.2, 1.5, [190, 194, 202]); shB(mx - .2, y0 + .42, mx - .1, y0 + .46, 1.6, 1.62, [255, 90, 60], { lit: 1 }); shCy(mx, y0 + .35, .035, 1.02, 1.2, [210, 214, 220], 6); }
+  if (k === 'check') {
+    shB(x0 + .2, y0 + .15, x0 + 1.6, y1 - .15, 1.02, 1.05, [36, 38, 44]); shB(x0 + .2, y0 + .12, x0 + 1.6, y0 + .15, 1.02, 1.08, [190, 194, 200]); shB(x0 + .2, y1 - .15, x0 + 1.6, y1 - .12, 1.02, 1.08, [190, 194, 200]);
+    for (let q = 0; q < 6; q++) shB(x0 + .3 + q * .22, y0 + .2, x0 + .34 + q * .22, y1 - .2, 1.05, 1.062, [70, 72, 80]);
+    shB(x0 + .55, y0 + .3, x0 + .95, y0 + .6, 1.05, 1.2, [214, 80, 60]); shB(x0 + 1.1, y0 + .4, x0 + 1.4, y0 + .62, 1.05, 1.15, [240, 200, 60]);
+    shB(x1 - .9, y1 - .55, x1 - .2, y1 - .2, 1.02, 1.1, [30, 34, 40]);
+  }
+  /* каса */
+  const rx = x1 - .55; shB(rx - .22, y1 - .55, rx + .22, y1 - .2, 1.02, 1.1, [34, 38, 44]); shB(rx - .16, y1 - .3, rx + .16, y1 - .24, 1.1, 1.3, [40, 44, 52]); shF(rx, y1 - .3 - .0, 1.12, .32, .17, 0, -1, board('regscr', '12.50 ₴', '#2a7a4a', 256, 96), 1);
+  if (f.bag) { shB(x0 + .25, y1 - .45, x0 + .55, y1 - .2, 1.02, 1.3, [220, 70, 60]); }
+}
+/* стіл-вітрина з різним вмістом */
+function shTable(f) {
+  const [x0, y0, x1, y1] = f.r, h = f.h || .85, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = x1 - x0, l = y1 - y0, k = f.k, rr = shRnd(f.s || 1);
+  for (const [px, py] of [[x0 + .08, y0 + .08], [x1 - .08, y0 + .08], [x0 + .08, y1 - .08], [x1 - .08, y1 - .08]]) shB(px - .04, py - .04, px + .04, py + .04, 0, h - .05, f.leg || [96, 66, 42]);
+  shB(x0, y0, x1, y1, h - .05, h, f.top || [182, 130, 82]); shB(x0 + .06, y0 + .06, x1 - .06, y1 - .06, h - .12, h - .05, f.leg || [96, 66, 42]);
+  const nx_ = Math.max(2, Math.round(w / .42)), ny_ = Math.max(2, Math.round(l / .42));
+  for (let a = 0; a < nx_; a++) for (let b = 0; b < ny_; b++) {
+    const px = x0 + (a + .5) * w / nx_, py = y0 + (b + .5) * l / ny_, c = [[220, 70, 60], [60, 120, 210], [240, 200, 60], [80, 170, 90], [170, 90, 190], [236, 130, 50]][shI(rr, 0, 6)];
+    if (k === 'books') { const n = shI(rr, 2, 5), cl = [[142, 45, 45], [45, 93, 142], [45, 142, 90], [201, 162, 39], [90, 45, 142]][shI(rr, 0, 5)]; for (let q = 0; q < n; q++) shB(px - .13, py - .17, px + .13, py + .17, h + q * .035, h + q * .035 + .032, q % 2 ? mul(cl, .8) : cl); shB(px - .12, py - .16, px + .12, py + .16, h + n * .035, h + n * .035 + .002, [244, 236, 210]); }
+    else if (k === 'fold') { const n = shI(rr, 2, 6); for (let q = 0; q < n; q++) shB(px - .15, py - .13, px + .15, py + .13, h + q * .045, h + q * .045 + .042, mul(c, .85 + (q % 2) * .2)); }
+    else if (k === 'toys') { if ((a + b) % 3 === 0) { shB(px - .07, py - .07, px + .07, py + .07, h, h + .14, c); shB(px - .05, py - .05, px + .05, py + .05, h + .14, h + .24, mul(c, 1.2)); } else if ((a + b) % 3 === 1) shCy(px, py, .1, h, h + .08 + rr() * .08, c, 8); else shB(px - .1, py - .08, px + .1, py + .08, h, h + .1, c); }
+    else if (k === 'phones') { shB(px - .09, py - .06, px + .09, py + .06, h, h + .012, [30, 34, 40]); shB(px - .075, py - .05, px + .075, py + .05, h + .012, h + .016, [90, 170, 255], { lit: 1 }); if ((a + b) % 2) { shB(px - .12, py + .02, px + .12, py + .06, h + .016, h + .2, [30, 34, 40]); shB(px - .105, py + .0, px + .105, py + .02, h + .03, h + .19, [120, 190, 255], { lit: 1 }); } }
+    else if (k === 'fruit') { if (a === 0 && b === 0) { /* ящики з фруктами */ } }
+    else if (k === 'sport') { if ((a + b) % 2) { shCy(px, py, .12, h, h + .24, c, 8); } else shB(px - .13, py - .1, px + .13, py + .1, h, h + .12, mul(c, 1.1)); }
+    else if (k === 'bread') { if ((a + b) % 2 === 0) { shCy(px, py, .17, h, h + .12, [188, 134, 72], 10); shCy(px, py, .15, h + .12, h + .15, [236, 190, 120], 10); } }
+    else if (k === 'cake') { if (a % 2 === b % 2) { shCy(px, py, .02, h, h + .1, [220, 220, 224], 6); shCy(px, py, .16, h + .1, h + .13, [236, 236, 240], 10); shCy(px, py, .13, h + .13, h + .24, [[248, 223, 230], [107, 63, 42], [255, 243, 196]][(a + b) % 3].slice(0), 10); shCy(px, py, .13, h + .24, h + .26, [200, 40, 50], 10); } }
+  }
+  if (k === 'fruit') { const nn = Math.max(2, Math.round(w / .7)); for (let a = 0; a < nn; a++) { const px = x0 + (a + .5) * w / nn, hw_ = w / nn / 2 - .04; shB(px - hw_, y0 + .05, px + hw_, y1 - .05, h, h + .17, [196, 152, 96]); shQ(h + .171, [255, 255, 255], { lit: .9, tex: shFruitTex(a + (f.s || 0)) }, px - hw_ + .02, y0 + .07, px + hw_ - .02, y1 - .07, [[0, 0], [1, 0], [1, 1], [0, 1]]); } }
+  if (k === 'bread') { const nn = 3; for (let a = 0; a < nn; a++) { const px = x0 + (a + .5) * w / nn, py = cy; shCross(px, py, h + .1, .56, .56, shBakeTex(a), .9); } }
+  if (f.sign) shF(cx, y0 - .0, h + .02, .55, .2, 0, -1, board('ts_' + f.sign, f.sign, SHV[f.v || 'groc'].acc, 256, 96), 1);
+}
+const shCross = (x, y, z, w, h, t, lit) => { shF(x, y, z, w, h, 0, -1, t, lit); shF(x, y, z, w, h, 1, 0, t, lit); };
+/* вішак з одягом */
+function shRack(f) {
+  const x = f.x, y = f.y, L = f.len || 1.4;
+  for (const dx of [-L / 2, L / 2]) { shB(x + dx - .02, y - .02, x + dx + .02, y + .02, .05, 1.55, [190, 194, 202]); shB(x + dx - .02, y - .28, x + dx + .02, y + .28, 0, .05, [150, 154, 162]); }
+  shB(x - L / 2, y - .02, x + L / 2, y + .02, 1.5, 1.54, [210, 214, 220]);
+  const h = L * .5, g = shGarm(f.s || 1), z0 = 1.5 - h * .91;
+  shF(x, y - .03, z0, L, h, 0, -1, g, .85); shF(x, y + .03, z0, L, h, 0, 1, g, .85);
+  shB(x - L / 2, y - .02, x + L / 2, y + .02, .62, .65, [210, 214, 220]);
+}
+/* манекен */
+function shManq(f) {
+  const x = f.x, y = f.y, c = f.c || [200, 120, 150];
+  shCy(x, y, .22, 0, .03, [90, 92, 100], 10); shCy(x, y, .018, .03, .9, [160, 164, 172], 6);
+  shCy(x, y, .17, .85, 1.38, c, 9); shCy(x, y, .22, .85, 1.0, mul(c, .8), 9); shB(x - .21, y - .06, x + .21, y + .06, 1.3, 1.38, mul(c, 1.1));
+  shCy(x, y, .05, 1.38, 1.47, [226, 206, 184], 6); shCy(x, y, .09, 1.47, 1.66, [232, 212, 190], 8);
+}
+/* квіти у відрах: n відер уздовж x */
+function shBuckets(f) {
+  const n = f.n || 3, s = f.sp || .5;
+  for (let k = 0; k < n; k++) { const x = f.x + k * s; shCy(x, f.y, .17, 0, .42, [148, 160, 172], 8); shCy(x, f.y, .15, .42, .43, [90, 100, 110], 8); const t = shBouqTex((f.s || 0) + k); shF(x, f.y, .32, .62, .62, 0, -1, t, .95); shF(x, f.y, .32, .62, .62, 1, 0, t, .95); }
+}
+/* східці з квітами */
+function shStand(f) {
+  const [x0, y0, x1, y1] = f.r, L = x1 - x0, st = (y1 - y0) / 3;
+  for (let k = 0; k < 3; k++) { shB(x0, y0 + k * st, x1, y1, 0, .32 + k * .3, [150, 104, 66]); shB(x0 - .01, y0 + k * st - .01, x1 + .01, y0 + k * st + .03, .3 + k * .3, .34 + k * .3, [190, 146, 98]); const n = Math.max(2, Math.round(L / .5)); for (let q = 0; q < n; q++) { const x = x0 + (q + .5) * L / n, z = .34 + k * .3; shCy(x, y0 + k * st + st / 2, .13, z, z + .26, [148, 160, 172], 8); const t = shBouqTex((f.s || 0) + q + k); shF(x, y0 + k * st + st / 2, z + .1, .5, .5, 0, -1, t, .95); shF(x, y0 + k * st + st / 2, z + .1, .5, .5, 1, 0, t, .95); } }
+}
+function shPlant(f) {
+  const x = f.x, y = f.y, s = f.s || 1; shCy(x, y, .2 * s, 0, .36 * s, [176, 106, 60], 8); shCy(x, y, .17 * s, .36 * s, .37 * s, [70, 46, 30], 8); shCy(x, y, .03, .37 * s, 1.0 * s, [100, 70, 44], 5);
+  shCone(x, y, .42 * s, .65 * s, 1.35 * s, [64, 150, 70], 8); shCone(x, y, .32 * s, 1.05 * s, 1.75 * s, [80, 168, 84], 8); shCone(x, y, .2 * s, 1.5 * s, 2.0 * s, [100, 186, 100], 7);
+}
+function shTires(f) { const x = f.x, y = f.y, n = f.n || 3; for (let k = 0; k < n; k++) shCy(x, y, .33, k * .23, k * .23 + .22, [26, 26, 30], 10); shCy(x, y, .2, n * .23 - .005, n * .23 + .005, [150, 154, 162], 10); shCy(x, y, .08, n * .23 - .005, n * .23 + .01, [70, 74, 82], 6); }
+function shBear(f) {
+  const x = f.x, y = f.y, s = f.s || 1, c = f.c || [170, 112, 60], lt = mul(c, 1.3);
+  shCy(x, y, .34 * s, 0, .55 * s, c, 9); shCy(x, y - .3 * s, .1 * s, .1 * s, .4 * s, c, 6); shCy(x - .3 * s, y - .1 * s, .1 * s, .22 * s, .52 * s, c, 6); shCy(x + .3 * s, y - .1 * s, .1 * s, .22 * s, .52 * s, c, 6);
+  shCy(x, y - .1 * s, .22 * s, .08 * s, .48 * s, lt, 8); shCy(x, y, .26 * s, .55 * s, .85 * s, c, 9);
+  shCy(x - .19 * s, y, .08 * s, .85 * s, .96 * s, c, 6); shCy(x + .19 * s, y, .08 * s, .85 * s, .96 * s, c, 6);
+  shCy(x, y - .2 * s, .1 * s, .62 * s, .72 * s, lt, 7); shCy(x, y - .27 * s, .03 * s, .68 * s, .72 * s, [40, 24, 16], 5);
+  for (const d of [-1, 1]) shCy(x + d * .09 * s, y - .21 * s, .02 * s, .76 * s, .8 * s, [20, 20, 20], 5);
+}
+/* кав'ярняний столик з двома стільцями */
+function shCafeSet(f) {
+  const x = f.x, y = f.y; shCy(x, y, .4, .72, .76, f.top || [120, 84, 54], 10); shCy(x, y, .04, .03, .72, [60, 60, 66], 6); shCy(x, y, .2, 0, .03, [60, 60, 66], 8);
+  for (const d of [-1, 1]) { const cx = x + d * .6; shB(cx - .2, y - .2, cx + .2, y + .2, .42, .46, [196, 124, 72]); for (const [a, b] of [[-.17, -.17], [.17, -.17], [-.17, .17], [.17, .17]]) shB(cx + a - .015, y + b - .015, cx + a + .015, y + b + .015, 0, .42, [70, 70, 76]); shB(cx + d * .18, y - .2, cx + d * .2, y + .2, .46, .9, [196, 124, 72]); }
+  shCy(x, y, .1, .76, .78, [255, 255, 255], 8); shCy(x + .1, y + .1, .04, .76, .82, [240, 240, 240], 6);
+}
+function shSofa(f) {
+  const [x0, y0, x1, y1] = f.r, c = f.c || [120, 90, 70]; shB(x0, y0, x1, y1, 0, .45, c); shB(x0, y1 - .22, x1, y1, .45, .95, mul(c, .9)); shB(x0, y0, x0 + .2, y1, .45, .7, mul(c, .85)); shB(x1 - .2, y0, x1, y1, .45, .7, mul(c, .85));
+  shB(x0 + .22, y0 + .05, x1 - .22, y1 - .22, .45, .55, mul(c, 1.2)); for (const [a, b] of [[x0 + .1, y0 + .1], [x1 - .1, y0 + .1], [x0 + .1, y1 - .1], [x1 - .1, y1 - .1]]) shB(a - .03, b - .03, a + .03, b + .03, 0, .06, [40, 30, 24]);
+}
+function shTank(f) {
+  const r = f.r, [nx, ny] = f.n, L = nx ? r[3] - r[1] : r[2] - r[0], D = nx ? r[2] - r[0] : r[3] - r[1], fc = shFace(r, nx, ny, .1), tx = shTankTex();
+  shLB(r, nx, ny, 0, L, 0, D, 0, .82, [92, 66, 44]); shLB(r, nx, ny, 0, L, 0, D, .82, .86, [34, 36, 42]);
+  shLB(r, nx, ny, 0, L, D - .05, D, .86, 1.8, [40, 120, 170]); for (const u of [0, L - .05]) shLB(r, nx, ny, u, u + .05, 0, D, .86, 1.8, [54, 130, 180]);
+  shF(fc.x, fc.y, .87, L - .08, .9, nx, ny, tx, 1); shPane(r, nx, ny, .02, .86, 1.76, [190, 230, 255], .14);
+  shLB(r, nx, ny, 0, L, 0, D, 1.76, 1.84, [30, 34, 42]); shLB(r, nx, ny, .08, L - .08, .12, D - .1, 1.74, 1.76, [230, 250, 255], { lit: 1 });
+  lamp3(shpOff + fc.x - nx * .25, shpOff + fc.y - ny * .25, 1.5, 1.6, [120, 200, 255], .3);
+}
+function shMirror(f) { shF(f.x, f.y, f.z || 1.0, f.w || .8, f.h || 1.5, f.nx, f.ny, shMirrorTex(), .95); }
+function shMenuF(f) { shF(f.x, f.y, f.z || 1.0, f.w || 1.2, f.w || 1.2, f.nx, f.ny, shMenuTex(f.v), .9); }
+function shPosterF(f) { shF(f.x, f.y, f.z || 1.3, f.w || .85, f.w || .85, f.nx, f.ny, shPoster(f.v), .9); }
+function shBarber(f) {
+  const x = f.x, y = f.y, dy = f.dy || 1, c = f.c || [150, 36, 40]; shCy(x, y, .24, 0, .05, [70, 72, 80], 10); shCy(x, y, .06, .05, .46, [190, 194, 202], 6);
+  shB(x - .26, y - .26, x + .26, y + .26, .46, .58, c); shB(x - .26, y - dy * .26 - (dy > 0 ? .06 : 0) + (dy > 0 ? 0 : 0), x + .26, y - dy * .26 + (dy > 0 ? 0 : .06) + (dy > 0 ? .06 : 0), .58, 1.2, c);
+  shB(x - .12, y - dy * .24 - .04, x + .12, y - dy * .24 + .04, 1.2, 1.4, mul(c, .9)); for (const d of [-1, 1]) shB(x + d * .28 - .02, y - .24, x + d * .28 + .02, y + .24, .6, .66, [190, 194, 202]);
+  shB(x - .18, y + dy * .34, x + .18, y + dy * .46, .06, .12, [70, 72, 80]);
+}
+function shPallet(f) {
+  const [x0, y0, x1, y1] = f.r, v = f.v, n = f.n || 3, cs = f.cs || [[214, 80, 60], [240, 200, 60], [60, 140, 210], [80, 170, 90]]; shB(x0, y0, x1, y1, 0, .12, [170, 130, 84]);
+  const w = (x1 - x0) / 2 - .03, l = (y1 - y0) / 2 - .03;
+  for (let k = 0; k < n; k++) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { if (k === n - 1 && (a + b) % 2) continue; const px = x0 + .03 + a * (w + .06), py = y0 + .03 + b * (l + .06); shB(px, py, px + w, py + l, .12 + k * .26, .12 + (k + 1) * .26 - .01, cs[(a + b * 2 + k) % cs.length]); }
+  shF((x0 + x1) / 2, y0 - .0, .15, x1 - x0, .3, 0, -1, board('pa_' + (f.sign || 'АКЦІЯ') + v, f.sign || 'АКЦІЯ', '#d62828', 256, 96), .95);
+}
+function shFit(f) {
+  const [x0, y0, x1, y1] = f.r; shB(x0, y1 - .05, x1, y1, 0, 2.3, [236, 230, 242]); shB(x0, y0, x0 + .05, y1, 0, 2.3, [236, 230, 242]); shB(x1 - .05, y0, x1, y1, 0, 2.3, [236, 230, 242]); shB(x0, y0, x1, y1, 2.3, 2.34, [200, 190, 214]);
+  shF((x0 + x1) / 2 - .25, y0, .05, (x1 - x0) * .55, 2.2, 0, -1, shCurtTex(), .85); shF((x0 + x1) / 2 + .0, y1 - .06, .6, .6, 1.5, 0, -1, shMirrorTex(), .95); shB(x0 + .05, y1 - .5, x1 - .05, y1 - .06, 0, .42, [190, 160, 220]);
+}
+function shOven(f) {
+  const [x0, y0, x1, y1] = f.r; shB(x0, y0, x1, y1, 0, 1.7, [64, 64, 72]); shB(x0 - .03, y0 - .03, x1 + .03, y1, 1.7, 1.78, [196, 198, 206]);
+  const n = Math.max(1, Math.round((x1 - x0) / 1.0)), w = (x1 - x0) / n; for (let k = 0; k < n; k++) { shF(x0 + (k + .5) * w, y0 - .0, .5, w - .2, .9, 0, -1, shOvenTex(), 1); shB(x0 + k * w + .12, y0 - .04, x0 + (k + 1) * w - .12, y0 - .0, .45, .5, [30, 30, 34]); shB(x0 + k * w + .3, y0 - .06, x0 + (k + 1) * w - .3, y0 - .02, 1.5, 1.56, [190, 194, 202]); }
+  lamp3(shpOff + (x0 + x1) / 2, shpOff + y0 - .6, 1.0, 2.2, [255, 150, 60], .3);
+}
+function shRug(f) { const [x0, y0, x1, y1] = f.r, c = f.c || [200, 90, 90]; shQ(.015, c, { lit: .85 }, x0, y0, x1, y1); shQ(.018, mul(c, 1.3), { lit: .85 }, x0 + .12, y0 + .12, x1 - .12, y1 - .12); shQ(.02, mul(c, .8), { lit: .85 }, x0 + .3, y0 + .3, x1 - .3, y1 - .3); }
+function shBasket(f) { shB(f.x - .4, f.y - .4, f.x + .4, f.y + .4, 0, .55, [200, 70, 60]); shB(f.x - .4, f.y - .4, f.x + .4, f.y + .4, .55, .6, [230, 230, 235]); }
+const SHFX = { gond: shGond, wall: shWall, cold: shCold, counter: shCounter, table: shTable, rack: shRack, manq: shManq, buckets: shBuckets, stand: shStand, plant: shPlant, tires: shTires, bear: shBear, cafe: shCafeSet, sofa: shSofa, tank: shTank, mirror: shMirror, poster: shPosterF, barber: shBarber, pallet: shPallet, fit: shFit, oven: shOven, rug: shRug, basket: shBasket, menu: shMenuF };
+
+/* ---------- розкладки: що де стоїть у кожному магазині (кімната 8 × 12 м, двері внизу посередині) ---------- */
+const shG = (x, y, v, s, sign, tt, ac) => ({ ty: 'gond', r: [x, y, x + .8, y + 3.1], v, s, sign, tt, ac });
+const shW = (side, p, v, s, tt) => ({ ty: 'wall', r: side === 'L' ? [0, p, .38, p + 3] : side === 'R' ? [7.62, p, 8, p + 3] : [p, 11.62, p + 3, 12], n: side === 'L' ? [1, 0] : side === 'R' ? [-1, 0] : [0, -1], v, s, tt });
+const shC = (side, p, v, s, sign, bg) => ({ ty: 'cold', r: side === 'L' ? [0, p, .62, p + 3] : side === 'R' ? [7.38, p, 8, p + 3] : [p, 11.38, p + 3, 12], n: side === 'L' ? [1, 0] : side === 'R' ? [-1, 0] : [0, -1], v, s, sign, bg });
+const shPL = (v, x, y, w) => ({ ty: 'poster', x: x, y: y, nx: x < 1 ? 1 : -1, ny: 0, v, w: w || .9, z: 1.25 });
+const SHLAY = {
+  groc: () => ({ sel: [6.7, 3.0], cus: [[3.6, 3.4, 10.4, '#8e44ad'], [6.4, 5.2, 9.8, '#2f6fb3']], fx: [
+    shW('L', 3.4, 'groc', 4), shW('L', 6.6, 'groc', 6), shW('B', .6, 'groc', 8), shW('B', 3.8, 'groc', 10),
+    shC('R', 5.9, 'cdairy', 12, '🥛 МОЛОЧНЕ', '#1b6fd0'), shC('R', 9.0, 'cdrink', 14, '🥤 НАПОЇ', '#d62828'),
+    shG(2.0, 3.6, 'groc', 1, 'КРУПИ Й МАКАРОНИ'), shG(2.0, 7.2, 'groc', 3, 'КОНСЕРВАЦІЯ'), shG(4.5, 3.6, 'groc', 2, 'СОЛОДОЩІ'), shG(4.5, 7.2, 'groc', 4, 'СОКИ Й ВОДА'),
+    { ty: 'counter', r: [5.5, 1.1, 7.9, 2.2], v: 'groc', k: 'check', bag: 1 }, { ty: 'table', r: [.7, 1.8, 2.5, 2.6], v: 'groc', k: 'fruit', s: 1, sign: 'ФРУКТИ' },
+    { ty: 'basket', x: .95, y: .95 }, { ty: 'basket', x: 1.8, y: .95 }, { ty: 'pallet', r: [6.1, 3.9, 7.3, 4.8], v: 'groc', sign: 'АКЦІЯ' }, shPL('groc', 8, 3.0)] }),
+  bread: () => ({ sel: [6.2, 3.1], cus: [[3.2, 3.2, 10.4, '#8e44ad']], fx: [
+    shW('L', 3.4, 'bread', 4, 4), shW('L', 6.6, 'bread', 6, 4), shW('B', .4, 'bread', 8, 4), { ty: 'oven', r: [3.6, 11.0, 5.4, 12] },
+    shC('R', 5.9, 'ccake', 12, '🎂 ТОРТИ Й ПИРІЖНІ', '#c2185b'), shC('R', 9.0, 'cdairy', 14, '☕ НАПОЇ', '#6b4a32'),
+    { ty: 'counter', r: [4.6, 1.1, 7.9, 2.3], v: 'bread', k: 'glass', cv: 'ccake', s: 3, bag: 1 },
+    { ty: 'table', r: [1.4, 4.0, 3.0, 5.2], v: 'bread', k: 'bread', s: 1, sign: 'ХЛІБ' }, { ty: 'table', r: [1.4, 6.6, 3.0, 7.8], v: 'bread', k: 'cake', s: 2, sign: 'ТОРТИ' },
+    shG(4.6, 4.2, 'bread', 1, 'ХЛІБ ТА БАТОНИ'), { ty: 'menu', x: 0, y: 2.4, nx: 1, ny: 0, v: 'bread', w: 1.1, z: 1.0 }, shPL('bread', 8, 3.4), { ty: 'plant', x: 6.7, y: 10.2, s: 1 }].filter(Boolean) }),
+  pharm: () => ({ sel: [6.7, 3.0], cus: [[3.6, 3.4, 10.4, '#2f6fb3']], fx: [
+    shW('L', 3.4, 'pharm', 4), shW('L', 6.6, 'pharm', 6), shW('B', .6, 'pharm', 8), shW('B', 3.8, 'pharm', 10), shW('R', 6.0, 'pharm', 12), shW('R', 9.0, 'pharm', 14),
+    shG(2.0, 3.6, 'pharm', 1, 'ВІТАМІНИ'), shG(2.0, 7.2, 'pharm', 3, 'ЗАСОБИ ГІГІЄНИ'), shG(4.5, 3.6, 'pharm', 2, 'ВІД ГРИПУ'), shG(4.5, 7.2, 'pharm', 4, 'ДИТЯЧЕ'),
+    { ty: 'counter', r: [5.5, 1.1, 7.9, 2.2], v: 'pharm', k: 'plain', top: [236, 244, 240], wood: [226, 232, 230] }, { ty: 'plant', x: .7, y: 1.1, s: 1 }, shPL('pharm', 0, 2.2), shPL('pharm', 8, 3.4)] }),
+  cafe: () => ({ sel: [6.2, 3.1], cus: [[3.8, 3.4, 7.0, '#8e44ad']], fx: [
+    shW('L', 3.6, 'cafe', 4, 4), shW('B', .6, 'cafe', 8, 4), shW('B', 3.8, 'cafe', 10, 4),
+    { ty: 'counter', r: [4.7, 1.1, 7.9, 2.3], v: 'cafe', k: 'bar', cv: 'ccake', s: 3, wood: [92, 60, 40], top: [70, 50, 38] },
+    { ty: 'cafe', x: 2.2, y: 2.6 }, { ty: 'cafe', x: 2.2, y: 5.4 }, { ty: 'cafe', x: 6.2, y: 5.6 }, { ty: 'cafe', x: 6.2, y: 8.2 }, { ty: 'cafe', x: 2.2, y: 8.4 },
+    { ty: 'sofa', r: [3.5, 9.9, 5.6, 10.8], c: [140, 70, 50] }, { ty: 'menu', x: 8, y: 3.0, nx: -1, ny: 0, v: 'cafe', w: 1.2, z: 1.0 }, { ty: 'plant', x: .8, y: 1.1, s: 1.1 }, { ty: 'plant', x: 7.2, y: 11.0, s: 1 }, shPL('cafe', 0, 2.0)] }),
+  flow: () => ({ sel: [6.6, 3.0], cus: [[3.6, 3.6, 9.0, '#8e44ad']], fx: [
+    shW('L', 3.6, 'flow', 4, 4), shW('B', .6, 'flow', 8, 4), shW('B', 3.8, 'flow', 10, 4), shC('R', 6.0, 'cflow', 12, '🌹 КВІТИ Й БУКЕТИ', '#b03a80'), shC('R', 9.0, 'cflow', 14, '🌷 ТЮЛЬПАНИ', '#d81b60'),
+    { ty: 'counter', r: [5.4, 1.1, 7.9, 2.2], v: 'flow', k: 'plain', wood: [200, 160, 120], top: [248, 240, 232], bag: 1 }, { ty: 'stand', r: [1.0, 3.8, 2.8, 5.6], s: 1 }, { ty: 'stand', r: [4.6, 3.8, 6.4, 5.6], s: 4 },
+    { ty: 'buckets', x: 1.5, y: 7.4, n: 4, s: 2 }, { ty: 'buckets', x: 4.6, y: 7.4, n: 3, s: 5 }, { ty: 'buckets', x: 1.5, y: 9.2, n: 3, s: 8 }, { ty: 'plant', x: .8, y: 1.2, s: 1.2 }, { ty: 'plant', x: 7.0, y: 4.0, s: 1 }, { ty: 'plant', x: 7.0, y: 11.0, s: 1.3 }, shPL('flow', 0, 2.2)] }),
+  book: () => ({ sel: [6.7, 3.0], cus: [[3.6, 3.6, 10.0, '#2f6fb3']], fx: [
+    shW('L', 3.4, 'book', 4), shW('L', 6.6, 'book', 6), shW('B', .6, 'book', 8), shW('B', 3.8, 'book', 10), shW('R', 6.0, 'book', 12), shW('R', 9.0, 'book', 14),
+    shG(1.9, 3.6, 'book', 1, 'ФАНТАСТИКА'), shG(1.9, 7.2, 'book', 3, 'ДЕТЕКТИВИ'), shG(4.6, 3.6, 'book', 2, 'КЛАСИКА'), shG(4.6, 7.2, 'book', 4, 'ПОЕЗІЯ Й ДРАМА'),
+    { ty: 'counter', r: [5.5, 1.1, 7.9, 2.2], v: 'book', k: 'plain', wood: [110, 76, 50] }, { ty: 'table', r: [.8, 1.8, 2.4, 2.8], v: 'book', k: 'books', s: 2, h: .75, sign: 'НОВИНКИ' },
+    { ty: 'sofa', r: [5.8, 4.4, 7.2, 5.2], c: [90, 60, 40] }, { ty: 'plant', x: 7.2, y: 11.0, s: 1 }, shPL('book', 0, 2.8)] }),
+  tech: () => ({ sel: [6.7, 3.0], cus: [[3.6, 3.6, 10.0, '#8e44ad']], fx: [
+    shW('L', 3.4, 'tech', 4), shW('L', 6.6, 'tech', 6), shW('B', .6, 'tech', 8), shW('B', 3.8, 'tech', 10), shW('R', 6.0, 'tech', 12), shW('R', 9.0, 'tech', 14),
+    shG(2.0, 4.2, 'tech', 1, 'СМАРТФОНИ'), shG(4.5, 4.2, 'tech', 2, 'АУДІО'), { ty: 'table', r: [2.0, 8.2, 3.6, 9.2], v: 'tech', k: 'phones', s: 1, h: .9, sign: 'НОУТБУКИ' }, { ty: 'table', r: [4.4, 8.2, 6.0, 9.2], v: 'tech', k: 'phones', s: 2, h: .9, sign: 'ПЛАНШЕТИ' },
+    { ty: 'counter', r: [5.5, 1.1, 7.9, 2.2], v: 'tech', k: 'glass', cv: 'tech', s: 3, wood: [40, 44, 52], top: [230, 232, 238], bag: 1 }, shPL('tech', 0, 2.2)] }),
+  cloth: () => ({ sel: [6.7, 3.0], cus: [[3.6, 3.6, 9.4, '#2f6fb3'], [1.7, 4.0, 10.0, '#c2185b']], fx: [
+    shW('L', 3.4, 'cloth', 4), shW('L', 6.6, 'cloth', 6), shW('B', .6, 'cloth', 8), shW('B', 3.8, 'cloth', 10),
+    { ty: 'rack', x: 2.2, y: 4.2, len: 1.4, s: 1 }, { ty: 'rack', x: 2.2, y: 5.6, len: 1.4, s: 2 }, { ty: 'rack', x: 2.2, y: 7.0, len: 1.4, s: 3 }, { ty: 'rack', x: 5.2, y: 4.2, len: 1.4, s: 4 }, { ty: 'rack', x: 5.2, y: 5.6, len: 1.4, s: 5 },
+    { ty: 'table', r: [4.5, 7.2, 6.3, 8.4], v: 'cloth', k: 'fold', s: 1, h: .8, sign: 'ЗНИЖКИ' }, { ty: 'manq', x: 1.0, y: 1.5, c: [200, 100, 140] }, { ty: 'manq', x: 2.2, y: 1.8, c: [90, 140, 210] }, { ty: 'manq', x: 7.0, y: 4.0, c: [220, 170, 70] },
+    { ty: 'fit', r: [6.4, 9.6, 7.9, 11.5] }, { ty: 'mirror', x: 0, y: 2.4, nx: 1, ny: 0, w: .8, h: 1.6 }, { ty: 'counter', r: [5.5, 1.1, 7.9, 2.2], v: 'cloth', k: 'plain', wood: [96, 70, 120], top: [240, 236, 244], bag: 1 }, shPL('cloth', 8, 3.6)] }),
+  pizza: () => ({ sel: [6.2, 3.1], cus: [[3.8, 3.4, 7.0, '#8e44ad']], fx: [
+    shW('L', 3.6, 'pizza', 4, 4), { ty: 'oven', r: [2.6, 11.0, 5.2, 12] }, shC('R', 6.0, 'cdrink', 12, '🥤 НАПОЇ', '#d62828'),
+    { ty: 'counter', r: [4.7, 1.1, 7.9, 2.3], v: 'pizza', k: 'glass', cv: 'cpiz', s: 3, wood: [150, 60, 40], top: [236, 226, 210] },
+    { ty: 'cafe', x: 2.2, y: 2.8 }, { ty: 'cafe', x: 2.2, y: 5.8 }, { ty: 'cafe', x: 5.8, y: 6.0 }, { ty: 'cafe', x: 5.0, y: 8.8 }, { ty: 'menu', x: 8, y: 3.2, nx: -1, ny: 0, v: 'pizza', w: 1.2, z: 1.0 }, { ty: 'plant', x: .8, y: 1.1, s: 1 }, shPL('pizza', 0, 2.2)] }),
+  sport: () => ({ sel: [6.7, 3.0], cus: [[3.6, 3.6, 9.6, '#2f6fb3']], fx: [
+    shW('L', 3.4, 'sport', 4), shW('L', 6.6, 'sport', 6), shW('B', .6, 'sport', 8), shW('B', 3.8, 'sport', 10), shW('R', 6.0, 'sport', 12), shW('R', 9.0, 'sport', 14),
+    shG(2.0, 4.2, 'sport', 1, 'КРОСІВКИ'), shG(4.5, 4.2, 'sport', 2, 'М’ЯЧІ Й ІНВЕНТАР'), { ty: 'table', r: [2.0, 8.4, 3.6, 9.4], v: 'sport', k: 'sport', s: 1, h: .8, sign: 'ГАНТЕЛІ' }, { ty: 'manq', x: 4.8, y: 9.2, c: [30, 120, 200] }, { ty: 'manq', x: 6.0, y: 9.2, c: [220, 70, 60] },
+    { ty: 'counter', r: [5.5, 1.1, 7.9, 2.2], v: 'sport', k: 'plain', wood: [40, 60, 80], top: [230, 236, 240], bag: 1 }, shPL('sport', 0, 2.2)] }),
+  toy: () => ({ sel: [6.7, 3.0], cus: [[3.6, 3.6, 9.4, '#c2185b']], fx: [
+    shW('L', 3.4, 'toy', 4, 4), shW('L', 6.6, 'toy', 6, 4), shW('B', .6, 'toy', 8, 4), shW('B', 3.8, 'toy', 10, 4), shW('R', 6.0, 'toy', 12, 4),
+    shG(2.0, 4.2, 'toy', 1, 'КОНСТРУКТОРИ', 3), shG(4.5, 4.2, 'toy', 2, 'ЛЯЛЬКИ Й МАШИНКИ', 3), { ty: 'table', r: [2.0, 8.4, 3.8, 9.6], v: 'toy', k: 'toys', s: 1, h: .6, sign: 'ЦАЦКИ' }, { ty: 'rug', r: [4.2, 8.0, 6.6, 10.0], c: [220, 90, 130] },
+    { ty: 'bear', x: 5.4, y: 9.0, s: 1.4, c: [170, 112, 60] }, { ty: 'bear', x: 1.0, y: 1.6, s: 1.1, c: [232, 180, 200] }, { ty: 'bear', x: 7.2, y: 4.2, s: 1.0, c: [138, 168, 216] },
+    { ty: 'counter', r: [5.5, 1.1, 7.9, 2.2], v: 'toy', k: 'plain', wood: [220, 120, 150], top: [255, 244, 230], bag: 1 }, shPL('toy', 8, 3.6)] }),
+  ice: () => ({ sel: [6.2, 3.1], cus: [[3.8, 3.6, 7.0, '#c2185b']], fx: [
+    shW('B', .6, 'ice', 8, 4), shC('R', 6.0, 'cice', 12, '🍦 МОРОЗИВО', '#2185c5'), shC('R', 9.0, 'cice', 14, '🍧 ЕСКІМО', '#e91e63'), shC('L', 6.4, 'cdrink', 16, '🥤 НАПОЇ', '#1b5fd0'),
+    { ty: 'counter', r: [4.7, 1.1, 7.9, 2.3], v: 'ice', k: 'glass', cv: 'cice', s: 3, wood: [60, 150, 210], top: [246, 250, 252] },
+    { ty: 'cafe', x: 2.2, y: 3.0 }, { ty: 'cafe', x: 2.2, y: 5.8 }, { ty: 'cafe', x: 5.6, y: 6.2 }, { ty: 'cafe', x: 4.6, y: 9.0 }, { ty: 'menu', x: 8, y: 3.2, nx: -1, ny: 0, v: 'ice', w: 1.2, z: 1.0 }, shPL('ice', 0, 2.2), { ty: 'plant', x: .8, y: 1.0, s: 1 }] }),
+  auto: () => ({ sel: [6.7, 3.0], cus: [[3.6, 3.6, 10.0, '#2f6fb3']], fx: [
+    shW('L', 3.4, 'auto', 4), shW('L', 6.6, 'auto', 6), shW('B', .6, 'auto', 8), shW('B', 3.8, 'auto', 10), shW('R', 6.0, 'auto', 12), shW('R', 9.0, 'auto', 14),
+    shG(2.0, 4.2, 'auto', 1, 'МАСЛА Й РІДИНИ'), shG(4.5, 4.2, 'auto', 2, 'АКСЕСУАРИ'), { ty: 'tires', x: 2.6, y: 9.0, n: 4 }, { ty: 'tires', x: 3.5, y: 9.0, n: 3 }, { ty: 'tires', x: 4.4, y: 9.0, n: 4 }, { ty: 'pallet', r: [5.2, 8.5, 6.4, 9.5], v: 'auto', sign: 'МАСЛО −20%', cs: [[210, 60, 50], [50, 120, 210], [240, 200, 60]] },
+    { ty: 'counter', r: [5.5, 1.1, 7.9, 2.2], v: 'auto', k: 'plain', wood: [48, 52, 60], top: [200, 204, 210], bag: 1 }, shPL('auto', 0, 2.2)] }),
+  beauty: () => ({ sel: [6.7, 3.0], cus: [[3.6, 3.8, 6.0, '#8e44ad']], fx: [
+    shW('B', .6, 'beauty', 8, 4), shW('B', 3.8, 'beauty', 10, 4), shW('R', 6.0, 'beauty', 12, 4), shW('R', 9.0, 'beauty', 14, 4),
+    { ty: 'mirror', x: 0, y: 4.3, nx: 1, ny: 0, w: .8, h: 1.5 }, { ty: 'mirror', x: 0, y: 6.0, nx: 1, ny: 0, w: .8, h: 1.5 }, { ty: 'mirror', x: 0, y: 7.7, nx: 1, ny: 0, w: .8, h: 1.5 },
+    { ty: 'barber', x: 1.4, y: 4.3, dy: 1 }, { ty: 'barber', x: 1.4, y: 6.0 }, { ty: 'barber', x: 1.4, y: 7.7 },
+    { ty: 'counter', r: [5.5, 1.1, 7.9, 2.2], v: 'beauty', k: 'plain', wood: [140, 70, 70], top: [248, 236, 232], bag: 1 }, { ty: 'sofa', r: [.6, 9.4, 2.7, 10.3], c: [200, 130, 140] }, { ty: 'plant', x: 7.2, y: 4.2, s: 1.1 }, { ty: 'plant', x: .8, y: 1.1, s: 1 }, shPL('beauty', 8, 3.6)] }),
+  pet: () => ({ sel: [6.7, 3.0], cus: [[3.6, 3.6, 10.0, '#2f6fb3']], fx: [
+    shW('L', 3.4, 'pet', 4), shW('L', 6.6, 'pet', 6), shW('B', .6, 'pet', 8), shW('B', 3.8, 'pet', 10),
+    { ty: 'tank', r: [7.35, 6.0, 8, 7.8], n: [-1, 0] }, { ty: 'tank', r: [7.35, 8.0, 8, 9.8], n: [-1, 0] }, { ty: 'tank', r: [7.35, 10.0, 8, 11.8], n: [-1, 0] },
+    shG(2.0, 3.6, 'pet', 1, 'КОРМ ДЛЯ СОБАК'), shG(2.0, 7.2, 'pet', 3, 'КОРМ ДЛЯ КОТІВ'), shG(4.5, 4.2, 'pet', 2, 'ІГРАШКИ Й АКСЕСУАРИ'),
+    { ty: 'counter', r: [5.5, 1.1, 7.9, 2.2], v: 'pet', k: 'plain', wood: [110, 140, 70], top: [240, 244, 230], bag: 1 }, { ty: 'plant', x: 6.2, y: 4.2, s: 1.2 }, { ty: 'bear', x: 1.0, y: 1.6, s: .9, c: [200, 160, 110] }, shPL('pet', 8, 3.4)] })
+};
+const shLayC = {};
+function shColOf(f) {
+  switch (f.ty) {
+    case 'gond': case 'wall': case 'cold': case 'table': case 'stand': case 'sofa': case 'tank': case 'pallet': case 'fit': case 'oven': return { r: f.r };
+    case 'counter': return { r: [f.r[0] - .05, f.r[1] - .05, f.r[2] + .05, f.r[3] + .05] };
+    case 'rack': return { r: [f.x - (f.len || 1.4) / 2 - .05, f.y - .22, f.x + (f.len || 1.4) / 2 + .05, f.y + .22] };
+    case 'buckets': return { r: [f.x - .25, f.y - .25, f.x + ((f.n || 3) - 1) * (f.sp || .5) + .25, f.y + .25] };
+    case 'cafe': return { r: [f.x - .85, f.y - .45, f.x + .85, f.y + .45] };
+    case 'manq': return { c: [f.x, f.y, .26] }; case 'plant': return { c: [f.x, f.y, .3 * (f.s || 1)] }; case 'tires': return { c: [f.x, f.y, .38] };
+    case 'bear': return { c: [f.x, f.y, .36 * (f.s || 1)] }; case 'barber': return { c: [f.x, f.y, .34] }; case 'basket': return { c: [f.x, f.y, .42] };
+  }
+  return null;
+}
+function shLay(v) {
+  let L = shLayC[v]; if (L) return L; L = SHLAY[v](); L.rects = []; L.circs = [];
+  for (const f of L.fx) { const c = shColOf(f); if (c && c.r) L.rects.push(c.r); else if (c && c.c) L.circs.push(c.c); }
+  return shLayC[v] = L;
+}
+
+/* ---------- кімната ---------- */
+const mulC = bg => { const m = /#(..)(..)(..)/.exec(bg); return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [180, 60, 60]; };
+function shopDraw() {
+  const id = S.shop.id, v = shpVar[id], [name, bg] = SHOPS[id], nv = nightV, L = shLay(v), q = SHV[v], wall = q.wall, band = q.band;
+  shQ(.01, [255, 255, 255], { lit: .85, tex: shFloor(v) }, 0, 0, 8, 12, [[0, 0], [8, 0], [8, 12], [0, 12]]);
+  shQ(3.2, [244, 244, 240], { lit: .85 }, -.3, -.3, 8.3, 12.3);
+  for (const y of [2.5, 6, 9.5]) { shB(1, y - .15, 7, y + .15, 3.14, 3.2, [255, 252, 235], { lit: 1 }); lamp3(shpOff + 4, shpOff + y, 3.0, 2.4, [255, 244, 215], .35); }
+  shB(-.3, -.3, 3.5, 0, 0, 3.4, wall); shB(4.5, -.3, 8.3, 0, 0, 3.4, wall); shB(3.5, -.3, 4.5, 0, 2.4, 3.4, wall);
+  shB(-.3, 12, 8.3, 12.3, 0, 3.4, wall); shB(-.3, 0, 0, 12, 0, 3.4, wall); shB(8, 0, 8.3, 12, 0, 3.4, wall);
+  /* низ стін іншого кольору + плінтус */
+  shB(0, 11.97, 8, 12, 0, 1.0, band); shB(0, 0, .03, 12, 0, 1.0, band); shB(7.97, 0, 8, 12, 0, 1.0, band); shB(0, 0, 3.5, .03, 0, 1.0, band); shB(4.5, 0, 8, .03, 0, 1.0, band);
+  shB(0, 11.96, 8, 12, 1.0, 1.04, [250, 248, 240]); shB(0, 0, .04, 12, 1.0, 1.04, [250, 248, 240]); shB(7.96, 0, 8, 12, 1.0, 1.04, [250, 248, 240]);
+  shB(0, 11.95, 8, 12, 0, .1, [66, 58, 52]); shB(0, 0, .05, 12, 0, .1, [66, 58, 52]); shB(7.95, 0, 8, 12, 0, .1, [66, 58, 52]); shB(0, 0, 3.5, .05, 0, .1, [66, 58, 52]); shB(4.5, 0, 8, .05, 0, .1, [66, 58, 52]);
+  shQ(.0, [255, 255, 255], { lit: 1 }, 3.5, -.6, 4.5, -.3);
+  const wl = shWinTex(nv > .4 ? 1 : 0); shF(1.9, .02, 1.0, 1.9, 1.4, 0, 1, wl, .95); shF(6.1, .02, 1.0, 1.9, 1.4, 0, 1, wl, .95);
+  for (const f of L.fx) SHFX[f.ty](f);
+  shF(4, 11.98, 2.5, 3.4, .64, 0, -1, board(name, name, bg), .9);
+  /* люди: продавець, відвідувачі */
+  const t = S.time;
+  pedB3({ k: 0, col: '#f2f2f2', ph: 0 }, shpOff + L.sel[0], shpOff + L.sel[1]);
+  for (const c of L.cus) { const cy = (c[1] + c[2]) / 2 + Math.sin(t * .35 + c[0]) * (c[2] - c[1]) / 2; pedB3({ k: 0, col: c[3], ph: t * 1.6 }, shpOff + c[0] + (Math.sin(t * .7) > .3 ? .12 : 0), shpOff + cy); }
+  if (S.wv) pedB3({ k: 0, col: '#2f6fb3', ph: S.wph || 0 }, shpOff + shpPos.x, shpOff + shpPos.y);
+}
+function shBlocked(x, y) {
+  if (y < .55) return !(x > 3.55 && x < 4.45);
+  if (x < .55 || x > 7.45 || y > 11.45) return true;
+  const L = shLay(shpVar[S.shop.id]);
+  for (const r of L.rects) if (x > r[0] - .3 && x < r[2] + .3 && y > r[1] - .3 && y < r[3] + .3) return true;
+  for (const c of L.circs) if (Math.hypot(x - c[0], y - c[1]) < c[2] + .3) return true;
+  return Math.hypot(x - L.sel[0], y - L.sel[1]) < .6;
+}
+
 /* позначка на фасаді: двері, табличка «ВІДЧИНЕНО», маркер над входом */
 function shopMark(fx, fy) {
   if (CX > fx || Math.hypot(fx - CX, fy - CY) > 170) return;
@@ -1175,44 +1743,6 @@ function shopMark(fx, fy) {
   rect(fx - 1.4, fy - 1.1, fx, fy + 1.1, '#2e7d32', .045);
   bill(fx - 1.2, fy, 3.0 + Math.sin(S.time * 2.4) * .12, 'shopmark', 1.3, 1.3, 70, (a, b, k) => { circ(a, b - .62 * k, .55 * k, '#2e7d32'); circ(a, b - .62 * k, .45 * k, '#43a047'); txt('🏪', a, b - .62 * k, .62 * k, '#fff'); });
   if (nightV > .2) lamp3(fx - .8, fy, 2.6, 3, [140, 255, 170], .45 * nightV);
-}
-/* інтер'єр */
-function shopDraw() {
-  const id = S.shop.id, v = shpVar[id], [name, bg] = SHOPS[id], nv = nightV, wall = { bread: [236, 214, 176], pharm: [226, 240, 236], groc: [238, 232, 214], flow: [236, 220, 230], book: [220, 214, 200], tech: [210, 214, 222], cloth: [232, 226, 238], toy: [250, 236, 200] }[v], fl = { bread: [[196, 160, 120], [176, 140, 100]], pharm: [[228, 232, 232], [200, 212, 214]], groc: [[210, 208, 200], [180, 178, 170]], flow: [[170, 190, 160], [150, 172, 142]], book: [[150, 116, 82], [130, 98, 68]], tech: [[120, 126, 136], [100, 106, 116]], cloth: [[200, 190, 210], [176, 166, 190]], toy: [[240, 200, 120], [226, 180, 100]] }[v];
-  const bx = (x0, y0, x1, y1, z0, z1, rgb, o) => box(shpOff + (x0 + x1) / 2, shpOff + (y0 + y1) / 2, 0, x1 - x0, y1 - y0, z0, z1, rgb, o || { lit: .72 });
-  const fc = (x, y, z, w, h, nx, ny, t, lit) => decal(shpOff + x + nx * .02, shpOff + y + ny * .02, z, w, h, nx, ny, t, { lit: lit || .8 });
-  const quad = (z, rgb, o, x0, y0, x1, y1) => { const P = [[shpOff + x0, shpOff + y0, z], [shpOff + x1, shpOff + y0, z], [shpOff + x1, shpOff + y1, z], [shpOff + x0, shpOff + y1, z]]; poly(P, rgb, o); poly(P.slice().reverse(), rgb, o); };
-  for (let a = 0; a < 8; a++) for (let b = 0; b < 12; b++) quad(.01, fl[(a + b) & 1], { lit: .85 }, a, b, a + 1, b + 1);   /* підлога-плитка */
-  quad(3.2, [244, 244, 240], { lit: .85 }, -.3, -.3, 8.3, 12.3);                                                                      /* стеля */
-  for (const y of [2.5, 6, 9.5]) { bx(1, y - .15, 7, y + .15, 3.14, 3.2, [255, 252, 235], { lit: 1 }); lamp3(shpOff + 4, shpOff + y, 3.0, 2.4, [255, 244, 215], .35); }
-  bx(-.3, -.3, 3.5, 0, 0, 3.4, wall); bx(4.5, -.3, 8.3, 0, 0, 3.4, wall); bx(3.5, -.3, 4.5, 0, 2.4, 3.4, wall);
-  bx(-.3, 12, 8.3, 12.3, 0, 3.4, wall); bx(-.3, 0, 0, 12, 0, 3.4, wall); bx(8, 0, 8.3, 12, 0, 3.4, wall);
-  bx(-.1, 0, 0, 12, 0, .12, [90, 90, 96]); bx(0, 11.9, 8, 12, 0, .12, [90, 90, 96]);                                                   /* плінтус */
-  quad(.0, [255, 255, 255], { lit: 1 }, 3.5, -.6, 4.5, -.3);                                                                          /* світло з вулиці за дверима */
-  const wl = shWinTex(nv > .4 ? 1 : 0); fc(1.9, .02, 1.0, 1.9, 1.4, 0, 1, wl, .95); fc(6.1, .02, 1.0, 1.9, 1.4, 0, 1, wl, .95);
-  /* полиці з товаром */
-  const gd = shGoods(v);
-  for (const r of [[1.9, 2.6], [4.7, 5.4]]) { bx(r[0], 3.2, r[1], 10.4, 0, 1.7, [200, 196, 186]); fc(r[0], 6.8, .2, 7.2, 1.4, -1, 0, gd); fc(r[1], 6.8, .2, 7.2, 1.4, 1, 0, gd); bx(r[0] - .02, 3.2, r[1] + .02, 10.4, 1.7, 1.78, mulC(bg)); }
-  bx(0, 3, .5, 11.4, 0, 2.0, [196, 190, 180]); fc(.5, 7.2, .25, 8.2, 1.6, 1, 0, gd);
-  bx(.5, 11.5, 7.2, 12, 0, 2.0, [196, 190, 180]); fc(3.85, 11.5, .25, 6.7, 1.6, 0, -1, gd);
-  bx(7.2, 6, 8, 11, 0, 2.1, [222, 238, 246]); fc(7.2, 8.5, .15, 5, 1.8, -1, 0, shFridgeTex(), .95); bx(7.2, 6, 8, 11, 2.1, 2.15, [255, 255, 255], { lit: 1 });
-  /* прилавок, каса, вивіски */
-  bx(5.5, 1.1, 7.9, 2.2, 0, 1.0, [120, 84, 54]); bx(5.4, 1.0, 8.0, 2.3, 1.0, 1.06, [230, 226, 218]); bx(6.6, 1.35, 7.2, 1.85, 1.06, 1.35, [40, 44, 52]); bx(6.7, 1.45, 7.1, 1.75, 1.3, 1.34, [120, 230, 160], { lit: 1 });
-  bx(.6, .7, 1.4, 1.5, 0, .55, [200, 70, 60]); bx(.6, .7, 1.4, 1.5, .55, .6, [230, 230, 235]);                                     /* кошики біля входу */
-  fc(4, 11.98, 2.25, 4.2, .72, 0, -1, board(name, name, bg), .85); fc(1.6, 11.98, 1.0, 1.7, .6, 0, -1, board('promo', 'АКЦІЯ −30%', '#c0392b', 256, 80), .85);
-  /* люди: продавець і відвідувач */
-  const t = S.time, say = shpSay[v] || shpSay.groc;
-  pedB3({ k: 0, col: '#f2f2f2', ph: 0 }, shpOff + 6.7, shpOff + 3.0);
-  const cy = 6.6 + Math.sin(t * .35) * 2.8, cx = 3.15 + (Math.sin(t * .7) > .3 ? .15 : 0);
-  pedB3({ k: 0, col: '#8e44ad', ph: t * 1.6 }, shpOff + cx, shpOff + cy);
-  if (S.wv) pedB3({ k: 0, col: '#2f6fb3', ph: S.wph || 0 }, shpOff + shpPos.x, shpOff + shpPos.y);
-}
-const mulC = bg => { const m = /#(..)(..)(..)/.exec(bg); return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [180, 60, 60]; };
-function shBlocked(x, y) {
-  if (y < .55) return !(x > 3.55 && x < 4.45);
-  if (x < .55 || x > 7.45 || y > 11.45) return true;
-  for (const r of shpCol) if (x > r[0] - .3 && x < r[2] + .3 && y > r[1] - .3 && y < r[3] + .3) return true;
-  return Math.hypot(x - 6.7, y - 3) < .6;
 }
 function enterShop(i, j) {
   const id = shopId(i, j); S.shop = { i, j, id }; shpPos.x = 4; shpPos.y = .9; shpPos.h = 0; S.wsp = 0; S.shopSay = S.time + 3;
@@ -1230,7 +1760,7 @@ function shopStep(dt) {
     if (!shBlocked(nx, ny)) { shpPos.x = nx; shpPos.y = ny; } else if (!shBlocked(nx, shpPos.y)) shpPos.x = nx; else if (!shBlocked(shpPos.x, ny)) shpPos.y = ny; else S.wsp = 0;
   }
   if (shpPos.y < .3 && shpPos.x > 3.5 && shpPos.x < 4.5) { leaveShop(); return; }
-  if (S.shopSay < S.time && Math.hypot(shpPos.x - 6.7, shpPos.y - 3) < 2.6) { const say = shpSay[shpVar[S.shop.id]] || shpSay.groc; toast('🧑‍💼 Продавець: ' + say[S.time * 7 % 2 | 0], 'ok'); S.shopSay = S.time + 12; }
+  if (S.shopSay < S.time && Math.hypot(shpPos.x - shLay(shpVar[S.shop.id]).sel[0], shpPos.y - shLay(shpVar[S.shop.id]).sel[1]) < 2.6) { const say = shpSay[shpVar[S.shop.id]] || shpSay.groc; toast('🧑‍💼 Продавець: ' + say[S.time * 7 % 2 | 0], 'ok'); S.shopSay = S.time + 12; }
 }
 /* перевірка входу: пішки до дверей */
 function shopDoorCheck() {
